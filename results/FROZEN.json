@@ -1,0 +1,77 @@
+{
+  "frozen_at_utc": "2026-12-27T16:02:19+00:00",
+  "config": "a1f50c0a1ca1af99",
+  "code": "ed0c61472f189a4b",
+  "data": "6e351326d920c4a9",
+  "settings": {
+    "instrument": {
+      "symbol": "AAPL",
+      "starting_capital": 100000
+    },
+    "periods": {
+      "development": [
+        "2017-01-01",
+        "2022-12-31"
+      ],
+      "validation": [
+        "2023-01-01",
+        "2024-12-31"
+      ],
+      "test": [
+        "2025-01-01",
+        "2026-12-24"
+      ]
+    },
+    "factors": {
+      "trend": {
+        "weight": 25,
+        "fast": 50,
+        "slow": 200
+      },
+      "momentum": {
+        "weight": 20,
+        "lookback": 20
+      },
+      "volume": {
+        "weight": 15,
+        "lookback": 50
+      },
+      "volatility": {
+        "weight": 20,
+        "fast": 20,
+        "slow": 252
+      },
+      "rejection": {
+        "weight": 20,
+        "lookback": 20,
+        "half_life": 5
+      }
+    },
+    "normalization": {
+      "lookback": 252,
+      "relative_volume_window": 20,
+      "relative_volume_cap": 3.0
+    },
+    "decision": {
+      "entry_threshold": 60,
+      "exit_threshold": 50
+    },
+    "risk": {
+      "risk_per_trade": 0.005,
+      "atr_lookback": 14,
+      "stop_atr_multiple": 2.0,
+      "max_position": 0.25,
+      "max_drawdown": 0.1,
+      "breaker_pause_sessions": 21,
+      "stop_cooldown_sessions": 5
+    },
+    "costs": {
+      "commission_bps": 2,
+      "slippage_bps": 5,
+      "stop_slippage_bps": 10
+    },
+    "targets": {
+      "monthly_profit": 0.01
+    }
+  }
+}

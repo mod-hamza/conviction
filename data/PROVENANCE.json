@@ -1,0 +1,78 @@
+{
+  "source": "Yahoo Finance via the yfinance package",
+  "yfinance_version": "1.9.0",
+  "retrieved_at_utc": "2026-12-27T15:54:00+00:00",
+  "adjustment": "OHLC, volume and dividends are split-adjusted; prices are not dividend-adjusted",
+  "files": {
+    "aapl_daily.csv": {
+      "symbol": "AAPL",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "6e351326d920c4a91dd5a31618b158957545ae89d476b14f0b5efc12a164bf45"
+    },
+    "intc_daily.csv": {
+      "symbol": "INTC",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "c6ffb948196a0703e4050b08ea683ede11f1cde7bca07f7ec641eec382cf0aff"
+    },
+    "xom_daily.csv": {
+      "symbol": "XOM",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "f9e9e7781298bed5487e381506ff39a548804b77ddd624a98c0c3da2115640a1"
+    },
+    "ko_daily.csv": {
+      "symbol": "KO",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "bf8669203ad1dc46ab8662c58c66b845207dda053235747bb10a8c588d6370d8"
+    },
+    "wmt_daily.csv": {
+      "symbol": "WMT",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "2a14525c2fd2284e40a590b48be88bea5a1364bcafe1c0a28a738b0df41c8585"
+    },
+    "jpm_daily.csv": {
+      "symbol": "JPM",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "993755911eb236ec1ebfa44e8bf99e1d5fd376576da320a4aa0f2481a2cefe0a"
+    },
+    "ba_daily.csv": {
+      "symbol": "BA",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "b27e81e2d8a2ae237cdb67d6ef767363718460d75a50f829836931368f337e56"
+    },
+    "pfe_daily.csv": {
+      "symbol": "PFE",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "53708c73793d438722787a76eb389a91aba2684212249441543ef1c23d31f4e4"
+    },
+    "dis_daily.csv": {
+      "symbol": "DIS",
+      "rows": 3265,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "e4cbe756d89b2adab705bd5bd15c8b655f78109d49d1fca1be49f2f888063cb1"
+    },
+    "irx_daily.csv": {
+      "symbol": "^IRX",
+      "rows": 3264,
+      "first": "2014-01-02",
+      "last": "2026-12-24",
+      "sha256": "ff5fdad022107a0d2d1d9ac2b79607045f653bd8f783720afb21cc543018f182"
+    }
+  }
+}

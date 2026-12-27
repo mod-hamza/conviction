@@ -1,0 +1,46 @@
+# Conviction: every tunable number in the system lives in this file.
+# Percentages are fractions (0.01 = 1%). bps = hundredths of a percent.
+
+instrument:
+  symbol: AAPL
+  starting_capital: 100000
+
+# Chronological split, about 60 / 20 / 20. Bars before `development` only warm up indicators.
+periods:
+  development: [2017-01-01, 2022-12-31]
+  validation: [2023-01-01, 2024-12-31]
+  test: [2025-01-01, 2026-12-24]
+
+# Weights are relative: they are divided by their sum, so 0 switches a factor off.
+factors:
+  trend:      {weight: 25, fast: 50, slow: 200}
+  momentum:   {weight: 20, lookback: 20}
+  volume:     {weight: 15, lookback: 50}
+  volatility: {weight: 20, fast: 20, slow: 252}
+  rejection:  {weight: 20, lookback: 20, half_life: 5}
+
+normalization:
+  lookback: 252             # sessions used to learn each factor's typical size
+  relative_volume_window: 20
+  relative_volume_cap: 3.0  # one huge day counts as at most 3 normal days
+
+decision:
+  entry_threshold: 60       # flat and score >= this -> BUY
+  exit_threshold: 50        # invested and score <= this -> SELL (50 is neutral)
+
+risk:
+  risk_per_trade: 0.005
+  atr_lookback: 14
+  stop_atr_multiple: 2.0
+  max_position: 0.25        # of equity, checked at entry
+  max_drawdown: 0.10        # circuit breaker, from the running equity peak
+  breaker_pause_sessions: 21
+  stop_cooldown_sessions: 5
+
+costs:
+  commission_bps: 2
+  slippage_bps: 5
+  stop_slippage_bps: 10     # stops fill in falling markets, so they cost more
+
+targets:
+  monthly_profit: 0.01      # measured only; it never changes a trading decision

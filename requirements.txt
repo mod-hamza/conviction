@@ -1,0 +1,10 @@
+# Runtime
+numpy>=1.26,<3
+pandas>=2.2,<3
+PyYAML>=6.0,<7
+plotly>=5.24,<7
+streamlit>=1.40,<2
+# Tests
+pytest>=8,<10
+# Only needed to re-download the data (python -m conviction fetch); the cached CSVs work offline
+yfinance>=0.2.54,<2

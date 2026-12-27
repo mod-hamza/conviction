@@ -1,0 +1,33 @@
+{
+  "first_run_at_utc": "2026-12-27T16:02:29+00:00",
+  "config": "a1f50c0a1ca1af99",
+  "metrics": {
+    "total_return": 0.008289782874340235,
+    "cagr": 0.004194717080020505,
+    "max_drawdown": -0.022465005155469564,
+    "volatility": 0.023679628401174546,
+    "sharpe": 0.1885921869533986,
+    "sortino": 0.269098760621435,
+    "trades": 7.0,
+    "win_rate": 0.2857142857142857,
+    "profit_factor": 1.9302805515886603,
+    "average_win": 2388.7652657532326,
+    "average_loss": -495.00892785501674,
+    "expectancy": 328.9265560330545,
+    "expectancy_r": 0.5527977516001203,
+    "longest_losing_streak": 2.0,
+    "costs": 155.30556599718778,
+    "stops": 2.0,
+    "losses_beyond_plan": 2.0,
+    "worst_r": -1.2517821166501166,
+    "net_profit": 1017.0651163766743,
+    "exposure_time": 0.607645875251509,
+    "average_exposure": 0.07670532006840092,
+    "months": 24.0,
+    "months_on_target": 1.0,
+    "target_rate": 0.041666666666666664,
+    "average_month": 0.00036339793021720096,
+    "breaker_trips": 0.0,
+    "days_over_position_cap": 0.0
+  }
+}

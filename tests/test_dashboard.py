@@ -1,0 +1,51 @@
+"""Every page must render without an exception, and the replay must not leak the future."""
+
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+PAGES = ["overview", "replay", "factor_lab", "risk_center", "journal", "report"]
+
+
+def open_page(name: str) -> AppTest:
+    return AppTest.from_string(f"from app import {name}\n{name}.render()", default_timeout=60).run()
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_page_renders(name):
+    page = open_page(name)
+    assert not page.exception, page.exception
+
+
+def test_replay_hides_the_future_until_revealed_and_again_on_a_new_date():
+    page = open_page("replay")
+    day = page.session_state["replay_day"]
+    toggle = page.toggle(key=f"reveal_{day:%Y%m%d}")
+    assert toggle.value is False
+    last_drawn = max(pd.Timestamp(x) for x in _candle_dates(page))
+    assert last_drawn == day
+    toggle.set_value(True).run()
+    assert max(pd.Timestamp(x) for x in _candle_dates(page)) > day
+    next(b for b in page.button if b.label == "Next").click().run()
+    new_day = page.session_state["replay_day"]
+    assert new_day > day and max(pd.Timestamp(x) for x in _candle_dates(page)) == new_day
+
+
+def _candle_dates(page: AppTest) -> list[str]:
+    """x values of every candlestick chart on the page, read from the JSON sent to the browser."""
+    import json
+    dates = []
+    for chart in page.get("plotly_chart"):
+        for trace in json.loads(chart.proto.spec)["data"]:
+            if trace["type"] == "candlestick":
+                dates += trace["x"]
+    assert dates
+    return dates
+
+
+def test_factor_lab_reruns_when_a_factor_is_switched_off():
+    page = open_page("factor_lab")
+    assert any("Both lines are the same" in m.value for m in page.markdown)
+    page.toggle(key="lab_on_trend").set_value(False).run()
+    assert not page.exception
+    assert any("entries are the same" in m.value for m in page.markdown)
