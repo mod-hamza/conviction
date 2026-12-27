@@ -91,6 +91,48 @@ The worst trade shows the true gap risk.
   the 200-day average.
 - *Buy and hold* is fully invested, so it carries many times the risk.
 
+**Idle cash.** The simulation pays nothing on cash, so comparing it with Treasury bills is harsh on the strategy. This table
+pays the bill rate on idle cash. It was added after the test was opened and changes no trade. The comparison
+with matched exposure barely moves, because that portfolio would earn about the same interest.
+
+| Portfolio | Development | Validation | Test |
+|---|---:|---:|---:|
+| Conviction, with interest on idle cash | +30.14% | +10.74% | +8.29% |
+| Treasury bills only | +7.49% | +10.47% | +8.02% |
+
+## Is it better than luck?
+
+These experiments were designed after the test result was known, and [the protocol](CONTROLS_PROTOCOL.md) was written before they were
+run. They cannot change the strategy. They only show what its result means.
+
+**Placebo.** We slid the conviction score along the calendar 1,000 times, so it kept its shape but lost its link to the
+market, and traded it under the same rules. Timing gain is the return minus the return of the same average exposure. p is the share
+of placebos that did at least as well.
+
+| AAPL | Timing gain | Median placebo | p |
+|---|---:|---:|---:|
+| Development | +4.01% | -1.33% | 0.12 |
+| Validation | -3.75% | -1.16% | 0.89 |
+| Test | -2.35% | -1.49% | 0.68 |
+| Full run | -3.37% | -4.42% | 0.45 |
+
+**Could the test have seen an edge?** We planted artificial edges of known strength (correlation with the next 20 days'
+return) and counted how often the backtest noticed them. Strength 0 is noise, and is noticed 5% of the time by design.
+
+| Planted strength | Nine stocks, 8 years | AAPL, 10 years | AAPL, 2-year test |
+|---|---:|---:|---:|
+| 0 | 5% | 5% | 5% |
+| 0.05 | 30% | 11% | 8% |
+| 0.1 | 66% | 19% | 4% |
+| 0.2 | 100% | 48% | 8% |
+| 0.3 | 100% | 77% | 16% |
+| 0.5 | 100% | 98% | 36% |
+
+The nine-stock test reliably notices an edge of 0.2 or more. The ten-year AAPL run reliably notices an edge of 0.5 or more. The two-year sealed test does not reliably notice even an edge of 0.5. So the engine finds an edge when a strong one exists, but **our sealed test alone could not have
+proved or ruled out a realistic edge**. The nine-stock comparison is the more informative one.
+
+**The whole score on nine stocks** (development and validation data, added to the protocol as an amendment). On AAPL and eight other stocks together, the whole score gained +0.41% against the median random version (p = 0.40). That is not distinguishable from luck. The same test noticed a planted edge of 0.2 in 100% of draws, 0.1 in 66% and 0.05 in 30%. So a strong edge is very unlikely, and a weak one cannot be ruled out.
+
 ## Profit by period
 
 | Year | Profit | Return | Months on target |
@@ -139,7 +181,43 @@ times the risk and a position cap of 100%. It tripped 10 times, and sold any ope
 each time. Deepest drawdown in the drill: -17.3%, which shows that the limit is a
 trigger and not a guarantee.
 
+**Overnight gaps.** A stop cannot act while the market is closed. These are the worst real gaps in our nine stocks through 2024,
+and the share of equity they would have cost.
+
+| Gap | Overnight gap | Typical position | At the size cap |
+|---|---:|---:|---:|
+| INTC, 02 Aug 2024 | -24.5% | -3.4% | -6.1% |
+| BA, 18 Mar 2020 | -19.6% | -2.7% | -4.9% |
+| JPM, 16 Mar 2020 | -18.0% | -2.5% | -4.5% |
+| AAPL, 16 Mar 2020 | -13.0% | -1.8% | -3.2% |
+| Hypothetical | -40.0% | -5.6% | -10.0% |
+
+**Room under the limit.** The same signals with more risk per trade and a larger position cap, on development and validation data. The
+last column counts 10,000 simulated years built from random months of the strategy's own daily returns.
+
+| Risk | Total return | Maximum drawdown | Months on target | Drawdown breaker trips | Chance of reaching the loss limit in a year |
+|---|---:|---:|---:|---:|---:|
+| 0.5% a trade | +22.69% | -4.57% | 17.7% | 0 | 0.0% |
+| 1.0% a trade | +49.11% | -8.73% | 30.2% | 0 | 1.2% |
+| 2.0% a trade | +89.13% | -17.12% | 32.3% | 4 | 28.2% |
+| 5.0% a trade | +260.95% | -25.45% | 38.5% | 10 | 65.8% |
+
+The limit was first reached at 2.0% a trade, against 0.5% in our settings. We did not raise the risk after seeing this.
+
 ## Did each factor help?
+
+**On nine stocks.** The strongest evidence we have. For each factor we slid only its own score, 200 times, and averaged
+over AAPL and eight other stocks. With five factors tested, a factor needs p below 0.01.
+
+| Factor | Timing gain added | p | Verdict |
+|---|---:|---:|---:|
+| Trend strength | +0.57% | 0.269 | no evidence it helps |
+| Momentum | +0.89% | 0.239 | no evidence it helps |
+| Volume confirmation | +0.35% | 0.368 | no evidence it helps |
+| Volatility regime | +1.67% | 0.055 | no evidence it helps |
+| Rejection Pressure | -0.18% | 0.597 | no evidence it helps |
+
+**On AAPL, by removing each factor**
 
 | Factor | Sharpe added, development | Sharpe added, validation | Verdict |
 |---|---:|---:|---:|

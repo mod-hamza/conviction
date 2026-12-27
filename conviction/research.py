@@ -7,12 +7,13 @@ from __future__ import annotations
 
 from math import sqrt
 
+import numpy as np
 import pandas as pd
 
 from .benchmarks import buy_and_hold, exposure_matched
 from .config import FACTOR_NAMES, Config
 from .data import load
-from .engine import Result, run
+from .engine import Result, run, score_bars, simulate
 from .metrics import NAN, equity_metrics, period_returns, slice_equity, summarize
 
 Span = tuple[pd.Timestamp, pd.Timestamp]
@@ -168,3 +169,95 @@ def win_rate_interval(wins: int, trades: int, z: float = 1.96) -> tuple[float, f
     centre = (p + z**2 / (2 * trades)) / denominator
     half = z * sqrt(p * (1 - p) / trades + z**2 / (4 * trades**2)) / denominator
     return centre - half, centre + half
+
+
+def scramble_future(bars: pd.DataFrame, after: pd.Timestamp, first_move: float, seed: int = 0) -> pd.DataFrame:
+    """Replace every bar after a date with a wild random walk. Bars up to the date are untouched."""
+    later = bars.index > after
+    rng = np.random.default_rng(seed)
+    steps = rng.normal(0, 0.06, later.sum())
+    steps[:1] = first_move
+    altered = bars.astype({"volume": float})
+    altered.loc[later, ["open", "high", "low", "close"]] *= np.exp(np.cumsum(steps))[:, None]
+    altered.loc[later, "volume"] *= rng.uniform(0.2, 5, later.sum())
+    return altered
+
+
+LEAKS = {"None, the real system": None, "Uses tomorrow's score": "score", "Buys if tomorrow closes higher": "close"}
+
+
+def run_with_leak(bars: pd.DataFrame, cfg: Config, leak: str | None) -> Result:
+    """The strategy with a deliberate look-ahead bug, to show what cheating looks like and that we catch it."""
+    table = score_bars(bars, cfg)
+    if leak == "score":
+        table["conviction"] = table["conviction"].shift(-1)
+    elif leak == "close":
+        table["conviction"] = np.where(bars["close"].shift(-1) > bars["close"], 100.0, 0.0)
+    start = cfg.periods["development"][0]
+    return simulate(bars.loc[start:], table.loc[start:], cfg)
+
+
+def decisions_that_saw_the_future(bars: pd.DataFrame, cfg: Config, leak: str | None,
+                                  after: pd.Timestamp) -> pd.DatetimeIndex:
+    """Sessions up to a date whose score, signal or order changes when only later bars change.
+
+    Two false futures are tried, one that starts with a jump and one with a crash. With only one, a leak
+    escapes whenever the false tomorrow happens to move the same way as the real one.
+    """
+    columns = ["conviction", "signal", "order"]
+    original = run_with_leak(bars, cfg, leak).daily.loc[:after, columns]
+    seen = pd.Series(False, index=original.index)
+    for first_move in (0.5, -0.5):
+        altered = run_with_leak(scramble_future(bars, after, first_move), cfg, leak).daily.loc[:after, columns]
+        seen |= ~((original == altered) | (original.isna() & altered.isna())).all(axis=1)
+    return original.index[seen]
+
+
+def with_cash_interest(result: Result, yields: pd.Series, span: Span) -> float:
+    """Total return if idle cash had earned the 13-week Treasury bill yield known the day before."""
+    daily = result.daily
+    equity = slice_equity(daily["equity"], *span, result.config.starting_capital)
+    returns = equity.pct_change().iloc[1:]
+    rate = yields.shift(1).reindex(returns.index).ffill().fillna(0.0) / 100 / 252
+    cash_share = (daily["cash"] / daily["equity"]).shift(1).reindex(returns.index).fillna(1.0)
+    return (1 + returns + cash_share * rate).prod() - 1
+
+
+def gap_stress(symbols: list[str], exposures: dict[str, float], until: pd.Timestamp) -> pd.DataFrame:
+    """Loss from one overnight gap that no stop can prevent, at several position sizes."""
+    gaps = {}
+    for symbol in symbols:
+        bars = load(symbol, until=until)
+        gap = bars["open"] / bars["close"].shift(1) - 1
+        gaps[f"{symbol}, {gap.idxmin():%d %b %Y}"] = gap.min()
+    worst = dict(sorted(gaps.items(), key=lambda item: item[1])[:4]) | {"Hypothetical": -0.40}
+    return pd.DataFrame({name: {"gap": gap} | {k: e * gap for k, e in exposures.items()} for name, gap in worst.items()}).T
+
+
+def simulated_years(daily_returns: pd.Series, paths: int = 10_000, block: int = 21, seed: int = 0) -> pd.DataFrame:
+    """Possible years, built by joining random one-month blocks of the strategy's real daily returns.
+
+    Blocks keep losing streaks together. It assumes the future resembles the past, so it cannot
+    produce a gap larger than any the strategy has already lived through.
+    """
+    values = daily_returns.to_numpy()
+    starts = np.random.default_rng(seed).integers(0, len(values), (paths, 252 // block))
+    positions = (starts[:, :, None] + np.arange(block)).reshape(paths, -1) % len(values)
+    equity = np.cumprod(1 + values[positions], axis=1)
+    peak = np.maximum(np.maximum.accumulate(equity, axis=1), 1.0)
+    return pd.DataFrame({"return": equity[:, -1] - 1, "max_drawdown": (equity / peak - 1).min(axis=1)})
+
+
+def risk_dial(bars: pd.DataFrame, cfg: Config, span: Span, multiples: tuple[int, ...] = (1, 2, 4, 10)) -> pd.DataFrame:
+    """The same signals at higher risk: how much room does the overall loss limit leave?"""
+    rows = {}
+    for m in multiples:
+        riskier = cfg.override(**{"risk.risk_per_trade": min(0.5, cfg.risk.risk_per_trade * m),
+                                  "risk.max_position": min(1.0, cfg.risk.max_position * m)})
+        result = run(bars.loc[:span[1]], riskier)
+        summary = summarize(result, *span)
+        years = simulated_years(slice_equity(result.daily["equity"], *span, cfg.starting_capital).pct_change().iloc[1:])
+        rows[f"{riskier.risk.risk_per_trade:.1%} a trade"] = {
+            k: summary[k] for k in ("total_return", "max_drawdown", "target_rate", "breaker_trips")} | {
+            "breach_odds": (years["max_drawdown"] <= -cfg.risk.max_drawdown).mean()}
+    return pd.DataFrame(rows).T

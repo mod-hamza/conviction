@@ -1,4 +1,4 @@
-"""Command line: python -m conviction {fetch,backtest,freeze,final,report}"""
+"""Command line: python -m conviction {fetch,backtest,freeze,final,controls,report}"""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def backtest(cfg: Config) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m conviction", description=__doc__)
-    parser.add_argument("command", choices=["fetch", "backtest", "freeze", "final", "report"])
+    parser.add_argument("command", choices=["fetch", "backtest", "freeze", "final", "controls", "report"])
     command = parser.parse_args().command
     cfg = load_config()
     if command == "fetch":
@@ -50,6 +50,10 @@ def main() -> None:
         print("Frozen:", json.dumps({k: v for k, v in seal.freeze(cfg).items() if k != "settings"}, indent=2))
     elif command == "final":
         print(json.dumps(seal.run_final(cfg), indent=2))
+    elif command == "controls":
+        from .controls import save_controls
+        luck = save_controls(cfg)["luck"]
+        print("Wrote results/controls.json.", ", ".join(f"{k}: p = {v['p']:.3f}" for k, v in luck.items()))
     elif command == "report":
         from .report import write_report
         print("Wrote", write_report(cfg))

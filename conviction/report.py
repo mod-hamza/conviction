@@ -14,12 +14,14 @@ import pandas as pd
 from . import data, seal
 from .benchmarks import benchmark_curves
 from .config import FACTOR_NAMES, Config
+from .controls import load_controls
 from .decision import explain
 from .engine import Result, run
 from .factors import FACTORS
 from .metrics import equity_metrics, period_profit, period_returns, slice_equity, summarize
-from .research import (ablation, breaker_drill, by_regime, compare, factor_correlation, money_flow_comparison, peer_check, predictive_power,
-                       robustness_variants, sharpe_standard_error, target_feasibility, walk_forward, win_rate_interval)
+from .research import (ablation, breaker_drill, by_regime, compare, factor_correlation, gap_stress,
+                       money_flow_comparison, peer_check, predictive_power, risk_dial, robustness_variants,
+                       sharpe_standard_error, target_feasibility, walk_forward, win_rate_interval, with_cash_interest)
 
 REPORT_PATH = data.ROOT / "docs" / "BACKTEST_REPORT.md"
 
@@ -44,6 +46,8 @@ OTHER_FORMATS = {
     "matched_return": ("Same average exposure", "{:+.2%}"), "buy_and_hold_return": ("Buy and hold", "{:+.0%}"),
     "days": ("Days", "{:.0f}"), "strategy_sum": ("Strategy, summed daily returns", "{:+.1%}"),
     "stock_sum": ("Stock, summed daily returns", "{:+.1%}"), "chosen_entry": ("Entry level chosen", "{:.0f}"),
+    "gap": ("Overnight gap", "{:+.1%}"), "typical": ("Typical position", "{:.1%}"), "cap": ("At the size cap", "{:.1%}"),
+    "breach_odds": ("Chance of reaching the loss limit in a year", "{:.1%}"),
     "tuned_return": ("Tuned each year", "{:+.2%}"), "fixed_return": ("Fixed at the frozen level", "{:+.2%}"),
 }
 
@@ -95,6 +99,48 @@ def research_tables(cfg: Config) -> dict[str, pd.DataFrame | pd.Series | dict | 
     }
 
 
+def risk_tables(cfg: Config) -> dict[str, pd.DataFrame]:
+    """Overnight gap losses and the effect of more risk. Development and validation data only."""
+    span = (cfg.periods["development"][0], cfg.periods["validation"][1])
+    bars = data.load(cfg.symbol, until=span[1])
+    exposure = run(bars, cfg).daily["exposure"]
+    sizes = {"typical": exposure[exposure > 0].median(), "cap": cfg.risk.max_position}
+    return {"gaps": gap_stress([cfg.symbol, *data.PEERS], sizes, span[1]), "dial": risk_dial(bars, cfg, span)}
+
+
+def factor_controls(controls: dict) -> pd.DataFrame:
+    """Each factor against the same score slid out of place, averaged over nine stocks."""
+    rows = {}
+    for name in FACTOR_NAMES:
+        found = controls["nine_stocks"][name]
+        rows[FACTORS[name].label] = {
+            "Timing gain added": f"{found['added']:+.2%}", "p": f"{found['p']:.3f}",
+            "Verdict": "helps" if found["p"] < 0.05 / len(FACTOR_NAMES) else "no evidence it helps"}
+    return pd.DataFrame(rows).T
+
+
+def power_verdict(controls: dict) -> str:
+    """Smallest planted edge that each test noticed at least 80% of the time."""
+    planted = controls["planted"]
+    found = {key: next((s for s, d in zip(planted["strengths"], rates) if d >= 0.8), None)
+             for key, rates in planted["detected"].items()}
+    names = {"nine stocks": "The nine-stock test", "full run": "The ten-year AAPL run", "test": "The two-year sealed test"}
+    parts = [f"{label} reliably notices an edge of {found[key]:g} or more." if found[key] is not None else
+             f"{label} does not reliably notice even an edge of {planted['strengths'][-1]:g}." for key, label in names.items()]
+    return " ".join(parts)
+
+
+def nine_stock_verdict(controls: dict) -> str:
+    """The comparison with real power: the whole score on nine stocks, beside what that test can detect."""
+    pooled, planted = controls["nine_stocks"], controls["planted"]
+    p, rates = pooled["whole score"]["p"], dict(zip(planted["strengths"], planted["detected"]["nine stocks"]))
+    outcome = "It timed them better than luck." if p < 0.05 else "That is not distinguishable from luck."
+    return (f"On AAPL and eight other stocks together, the whole score gained {pooled['whole score']['added']:+.2%} against the "
+            f"median random version (p = {p:.2f}). {outcome} The same test noticed a planted edge of 0.2 in {rates[0.2]:.0%} of "
+            f"draws, 0.1 in {rates[0.1]:.0%} and 0.05 in {rates[0.05]:.0%}. "
+            + ("" if p < 0.05 else "So a strong edge is very unlikely, and a weak one cannot be ruled out."))
+
+
 def factor_verdicts(tables: dict) -> pd.DataFrame:
     """Did each factor help? Compares Sharpe with and without it, in both periods."""
     rows = {}
@@ -127,6 +173,9 @@ def monthly_grid(equity: pd.Series) -> pd.DataFrame:
 def write_report(cfg: Config) -> Path:
     if not seal.is_official(cfg):
         raise RuntimeError("the report describes the frozen strategy; restore its settings and run `final` first")
+    controls = load_controls(cfg)
+    if controls is None:
+        raise RuntimeError("run `python -m conviction controls` first (about five minutes)")
     result = seal.run_visible(cfg)
     bars, yields = data.load(cfg.symbol), data.load(data.TBILL)["close"]
     tables = research_tables(cfg)
@@ -145,7 +194,20 @@ def write_report(cfg: Config) -> Path:
     peers = tables["peers"]
     better = int((peers["total_return"] > peers["matched_return"]).sum())
     feasibility, flow = tables["feasibility"], tables["money_flow"]
-    drill = tables["drill"]
+    drill, stress = tables["drill"], risk_tables(cfg)
+    broken = stress["dial"].index[stress["dial"]["breaker_trips"] > 0]
+    luck = controls["luck"]
+    detected, strengths = controls["planted"]["detected"], controls["planted"]["strengths"]
+    interest = pd.DataFrame({name.capitalize(): {
+        "Conviction, with interest on idle cash": f"{with_cash_interest(result, yields, span):+.2%}",
+        "Treasury bills only": f"{benchmarks[name].loc['Treasury bills', 'total_return']:+.2%}"}
+        for name, span in cfg.periods.items()})
+    luck_table = pd.DataFrame({name.capitalize(): {
+        "Timing gain": f"{v['real']:+.2%}", "Median placebo": f"{pd.Series(v['placebos']).median():+.2%}",
+        "p": f"{v['p']:.2f}"} for name, v in luck.items()}).T
+    power_table = pd.DataFrame({label: [f"{d:.0%}" for d in detected[key]] for key, label in (
+        ("nine stocks", "Nine stocks, 8 years"), ("full run", "AAPL, 10 years"), ("test", "AAPL, 2-year test"))},
+        index=[f"{s:g}" for s in strengths])
     trips = drill.daily[drill.daily["event"] == "BREAKER"]
 
     seal.RESULTS_DIR.mkdir(exist_ok=True)
@@ -201,6 +263,33 @@ The worst trade shows the true gap risk.
   the 200-day average.
 - *Buy and hold* is fully invested, so it carries many times the risk.
 
+**Idle cash.** The simulation pays nothing on cash, so comparing it with Treasury bills is harsh on the strategy. This table
+pays the bill rate on idle cash. It was added after the test was opened and changes no trade. The comparison
+with matched exposure barely moves, because that portfolio would earn about the same interest.
+
+{markdown(interest, "Portfolio")}
+
+## Is it better than luck?
+
+These experiments were designed after the test result was known, and [the protocol](CONTROLS_PROTOCOL.md) was written before they were
+run. They cannot change the strategy. They only show what its result means.
+
+**Placebo.** We slid the conviction score along the calendar {controls['draws']['placebo']:,} times, so it kept its shape but lost its link to the
+market, and traded it under the same rules. Timing gain is the return minus the return of the same average exposure. p is the share
+of placebos that did at least as well.
+
+{markdown(luck_table, "AAPL")}
+
+**Could the test have seen an edge?** We planted artificial edges of known strength (correlation with the next 20 days'
+return) and counted how often the backtest noticed them. Strength 0 is noise, and is noticed 5% of the time by design.
+
+{markdown(power_table, "Planted strength")}
+
+{power_verdict(controls)} So the engine finds an edge when a strong one exists, but **our sealed test alone could not have
+proved or ruled out a realistic edge**. The nine-stock comparison is the more informative one.
+
+**The whole score on nine stocks** (development and validation data, added to the protocol as an amendment). {nine_stock_verdict(controls)}
+
 ## Profit by period
 
 {markdown(annual, "Year")}
@@ -227,7 +316,26 @@ times the risk and a position cap of 100%. It tripped {len(trips)} times, and so
 each time. Deepest drawdown in the drill: {drill.daily['drawdown'].min():.1%}, which shows that the limit is a
 trigger and not a guarantee.
 
+**Overnight gaps.** A stop cannot act while the market is closed. These are the worst real gaps in our nine stocks through 2024,
+and the share of equity they would have cost.
+
+{markdown(pretty(stress['gaps']), "Gap")}
+
+**Room under the limit.** The same signals with more risk per trade and a larger position cap, on development and validation data. The
+last column counts 10,000 simulated years built from random months of the strategy's own daily returns.
+
+{markdown(pretty(stress['dial']), "Risk")}
+
+{f"The limit was first reached at {broken[0]}, against {cfg.risk.risk_per_trade:.1%} in our settings." if len(broken) else "The limit was never reached."} We did not raise the risk after seeing this.
+
 ## Did each factor help?
+
+**On nine stocks.** The strongest evidence we have. For each factor we slid only its own score, {controls['draws']['factor']} times, and averaged
+over AAPL and eight other stocks. With five factors tested, a factor needs p below 0.01.
+
+{markdown(factor_controls(controls), "Factor")}
+
+**On AAPL, by removing each factor**
 
 {markdown(factor_verdicts(tables), "Factor")}
 
