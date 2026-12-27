@@ -37,3 +37,10 @@ two-year test, for the ten-year run, and for nine stocks over eight years.
 - If strength 0 has a median timing gain far from zero, the comparison is biased.
 
 Whatever comes out is reported, including if it makes the strategy look worse.
+
+## Amendment: the whole score on nine stocks
+
+Added after experiments 1 to 3 had been run and read, and before this one was run. Experiment 3 showed that nine stocks are
+the only setting with real power to notice an edge, yet experiment 1 used AAPL alone. So we also slide the whole conviction
+score on all nine stocks, with the same 200 shifts as experiment 2 and the same statistic. Development and validation data
+only. Below 0.05 counts as better than luck.
