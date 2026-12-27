@@ -64,7 +64,7 @@ def render() -> None:
     m0, m1 = summarize(before, *span), summarize(after, *span)
     with right:
         fig = ui.figure(330)
-        for label, run, color in (("Current settings", before, "#8a9299"), ("Your version", after, ui.FOR)):
+        for label, run, color in (("Current settings", before, ui.MUTED), ("Your version", after, ui.FOR)):
             fig.add_scatter(x=run.daily.index, y=run.daily["equity"], name=label, mode="lines",
                             line=dict(color=color, width=2), hovertemplate="$%{y:,.0f}")
         fig.update_yaxes(tickprefix="$", tickformat=",.0f")

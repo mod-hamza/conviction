@@ -1,12 +1,17 @@
 [theme]
 base = "dark"
-primaryColor = "#199e70"
-backgroundColor = "#0e1113"
-secondaryBackgroundColor = "#14181b"
-textColor = "#e8eaeb"
-borderColor = "#262c30"
+# The font loads from Google when online and falls back to the system font offline.
+font = "'Inter Tight':https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&display=swap, 'Segoe UI Variable Display', 'Segoe UI', sans-serif"
+headingFontWeights = [300, 300, 300]
+headingFontSizes = ["2.75rem", "1.85rem", "1.5rem"]
+primaryColor = "#4a9ff5"
+backgroundColor = "#140c19"
+secondaryBackgroundColor = "#221629"
+textColor = "#f5eff8"
+borderColor = "#3a2a45"
 showWidgetBorder = true
-baseRadius = "6px"
+baseRadius = "10px"
+buttonRadius = "full"
 
 [browser]
 gatherUsageStats = false

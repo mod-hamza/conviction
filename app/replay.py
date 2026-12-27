@@ -8,7 +8,8 @@ import streamlit as st
 
 from app import ui
 from conviction.config import FACTOR_NAMES
-from conviction.decision import BUY, ENTER, HOLD, explain
+from conviction.counterfactual import describe_flips
+from conviction.decision import ENTER, explain
 from conviction.factors import FACTORS
 from conviction.scoring import contributions
 
@@ -59,48 +60,12 @@ def _choose_day(daily: pd.DataFrame, default: pd.Timestamp) -> pd.Timestamp:
     return st.session_state.replay_day
 
 
-def _decision_panel(today: pd.Series, cfg) -> None:
-    score, rules = today["conviction"], cfg.decision
-    # The exit label sits left of its mark and the entry label right of it, so they never collide.
-    marks = "".join(f'<div class="mark" style="left:{v}%"></div><div class="name" style="{side}">{n} {v:g}</div>'
-                    for v, n, side in ((rules.exit_threshold, "exit", f"right:{100 - rules.exit_threshold}%"),
-                                       (rules.entry_threshold, "entry", f"left:{rules.entry_threshold}%")))
-    color = ui.FOR if today["signal"] in (BUY, HOLD) else ui.AGAINST
-    st.html(f'''<div class="panel"><div class="signal"><div><span class="dot" style="background:{color}"></span>
-        <span class="word">{today["signal"].capitalize()}</span></div><div class="score">{score:.0f}</div></div>
-        <div class="scale"><div class="fill" style="width:{score}%;background:{color}"></div>{marks}</div>
-        <p class="reason">{escape(explain(today, cfg))}</p></div>''')
-
-
-def _factor_table(today: pd.Series, cfg) -> None:
+def _numbers(today: pd.Series, cfg) -> pd.DataFrame:
+    """The arithmetic behind the score, for anyone who wants to check it."""
     points = contributions(today, cfg)
-    rows = ""
-    for name in FACTOR_NAMES:
-        score, factor = today[f"score_{name}"], FACTORS[name]
-        reading = factor.reading(today[f"raw_{name}"], cfg.factors[name])
-        rows += (f'<tr><td>{factor.label}</td><td class="reading">{escape(reading[0].upper() + reading[1:])}</td>'
-                 f'<td class="num">{today[f"raw_{name}"]:+.3f}</td>'
-                 f'<td class="meter"><span class="bar"><span style="width:{score}%;background:{ui.FOR if score >= 50 else ui.AGAINST}">'
-                 f'</span></span>{score:.0f}</td><td class="num">{cfg.weights[name]:.0%}</td>'
-                 f'<td class="num">{points[name]:+.1f}</td></tr>')
-    st.html(f'''<div style="overflow-x:auto"><table class="factors"><tr><th>Factor</th><th>What it saw</th>
-        <th class="num">Raw value</th><th>Score</th><th class="num">Weight</th><th class="num">Points</th></tr>{rows}
-        <tr><td>Conviction</td><td class="reading">Neutral 50 plus the points above</td><td></td><td></td><td></td>
-        <td class="num">{today["conviction"]:.1f}</td></tr></table></div>''')
-
-
-def _waterfall(today: pd.Series, cfg) -> None:
-    points = contributions(today, cfg)
-    fig = ui.figure(270, showlegend=False, hovermode="closest")
-    fig.add_waterfall(
-        x=["Neutral", *[n.capitalize() for n in points], "Conviction"], y=[50, *points.values(), 0],
-        measure=["absolute", *["relative"] * len(points), "total"], connector=dict(line=dict(color=ui.GRID, width=1)),
-        increasing_marker_color=ui.FOR, decreasing_marker_color=ui.AGAINST, totals_marker_color="#5b656b",
-        text=["50", *[f"{v:+.1f}" for v in points.values()], f"{today['conviction']:.1f}"], textposition="outside",
-        textfont=dict(color=ui.TEXT), hovertemplate="%{x}: %{text}<extra></extra>")
-    levels = [50, today["conviction"], *(50 + pd.Series(points).cumsum())]
-    fig.update_yaxes(range=[max(0, min(levels) - 12), min(108, max(levels) + 12)])
-    ui.show(fig, "waterfall")
+    return pd.DataFrame({FACTORS[n].label: {
+        "Raw value": f"{today[f'raw_{n}']:+.3f}", "Score": f"{today[f'score_{n}']:.1f}", "Weight": f"{cfg.weights[n]:.0%}",
+        "Points": f"{points[n]:+.1f}"} for n in FACTOR_NAMES}).T
 
 
 def _risk_plan(today: pd.Series, cfg) -> None:
@@ -130,13 +95,15 @@ def _risk_plan(today: pd.Series, cfg) -> None:
 def _reveal(day: pd.Timestamp, today: pd.Series, result) -> None:
     daily = result.daily
     st.subheader("What happened next", anchor=False)
-    # The key contains the date, so moving to another day hides the future again.
-    if not st.toggle("Reveal the future", key=f"reveal_{day:%Y%m%d}"):
-        st.caption("Hidden. No later price has been sent to this page.")
-        return
     later = daily.loc[day:].iloc[1:FUTURE + 1]
     if later.empty:
         st.info("This is the last session in the data.")
+        return
+    # The keys contain the date, so moving to another day hides the future again.
+    guess = st.segmented_control(f"Your turn. Where will the price be {len(later)} sessions later?", ["Higher", "Lower"],
+                                 key=f"guess_{day:%Y%m%d}")
+    if not st.toggle("Reveal the future", key=f"reveal_{day:%Y%m%d}"):
+        st.caption("Hidden. No later price has been sent to this page.")
         return
     fig = _candles(pd.concat([daily.loc[:day].iloc[-40:], later]), 380)
     fig.add_vline(x=day, line=dict(color=ui.TEXT, width=1.5, dash="6px,4px"), annotation_text="Decision",
@@ -156,6 +123,8 @@ def _reveal(day: pd.Timestamp, today: pd.Series, result) -> None:
     ui.show(fig, "future")
     move = later["close"].iloc[-1] / today["close"] - 1
     text = f"Over the next {len(later)} sessions the stock moved {move:+.1%}."
+    if guess:
+        text = f"**You said {guess.lower()}, and you were {'right' if (move > 0) == (guess == 'Higher') else 'wrong'}.** " + text
     if len(trade):
         text += (f" This trade closed on {t['exit_date']:%d %b %Y} ({t['exit_reason'].lower()}) for "
                  f"{'a profit' if t['net_pnl'] > 0 else 'a loss'} of \\${abs(t['net_pnl']):,.0f}, or "
@@ -185,14 +154,15 @@ def render() -> None:
         ui.show(fig, "known")
         st.caption(f"{HISTORY} sessions up to {day:%A, %d %B %Y}. Close ${today['close']:,.2f}.")
     with right:
-        _decision_panel(today, cfg)
+        ui.verdict(today, cfg)
+        st.html(f'<p class="reason">{escape(explain(today, cfg))}</p>')
 
-    st.subheader("Why the score is what it is", anchor=False)
-    left, right = st.columns([1.9, 1], gap="medium")
-    with left:
-        _factor_table(today, cfg)
-    with right:
-        _waterfall(today, cfg)
+    st.subheader("Five opinions, one score", anchor=False)
+    ui.balance(today, cfg)
+    with st.expander("Check the arithmetic"):
+        ui.table(_numbers(today, cfg))
+        st.caption(f"Points are weight times (score - 50). Neutral 50 plus the points gives {today['conviction']:.1f}.")
+    st.markdown(f"**What would have changed its mind?** {describe_flips(today, cfg)}")
     st.subheader("Position and risk", anchor=False)
     _risk_plan(today, cfg)
     _reveal(day, today, result)

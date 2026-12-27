@@ -32,7 +32,7 @@ def _evidence(cfg) -> None:
     tables = ui.research(cfg, cfg.fingerprint)
     st.markdown("**What each factor added.** Sharpe ratio of the full strategy minus the Sharpe ratio without the factor.")
     fig = ui.figure(290, hovermode="closest")
-    for period, color in (("development", "#8a9299"), ("validation", "#3987e5")):
+    for period, color in (("development", ui.QUIET), ("validation", "#9b7be8")):
         sharpe = tables[f"ablation_{period}"]["sharpe"]
         fig.add_bar(x=[FACTORS[n].label for n in FACTOR_NAMES], name=period.capitalize(),
                     y=[sharpe["full"] - sharpe[f"without {n}"] for n in FACTOR_NAMES],

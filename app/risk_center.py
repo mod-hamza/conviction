@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from app import ui
+from conviction import report
 from conviction.metrics import summarize
 
 
@@ -27,7 +28,7 @@ def render() -> None:
     st.subheader("Drawdown from the account's peak", anchor=False)
     fig = ui.figure(250, showlegend=False)
     fig.add_scatter(x=daily.index, y=daily["drawdown"], mode="lines", fill="tozeroy", hovertemplate="%{y:.2%}",
-                    line=dict(color=ui.AGAINST, width=2), fillcolor="rgba(201,133,0,.12)")
+                    line=dict(color=ui.AGAINST, width=2), fillcolor=ui.AGAINST_TINT)
     ui.limit_line(fig, -cfg.risk.max_drawdown, f"Breaker -{cfg.risk.max_drawdown:.0%}")
     fig.update_yaxes(tickformat=".0%", range=[-cfg.risk.max_drawdown * 1.2, 0.005])
     ui.show(fig, "risk_drawdown")
@@ -39,7 +40,7 @@ def render() -> None:
         st.subheader("Share of equity in the stock", anchor=False)
         fig = ui.figure(260, showlegend=False)
         fig.add_scatter(x=daily.index, y=daily["exposure"], mode="lines", fill="tozeroy", hovertemplate="%{y:.1%}",
-                        line=dict(color=ui.FOR, width=1.5), fillcolor="rgba(25,158,112,.12)")
+                        line=dict(color=ui.FOR, width=1.5), fillcolor=ui.FOR_TINT)
         ui.limit_line(fig, cfg.risk.max_position, f"Cap at entry {cfg.risk.max_position:.0%}")
         fig.update_yaxes(tickformat=".0%", rangemode="tozero")
         ui.show(fig, "exposure")
@@ -67,7 +68,18 @@ def render() -> None:
             "How": stops["exit_reason"].map({"STOP": "Touched the stop", "STOP (gap)": "Gapped through the stop"}),
             "Stop price": stops["stop_price"].map("${:,.2f}".format), "Sold at": stops["exit_price"].map("${:,.2f}".format),
             "Loss": stops["net_pnl"].map(lambda v: f"-${-v:,.0f}"), "In planned risk": stops["r_multiple"].map("{:+.2f}R".format),
-        }).reset_index(drop=True))
+        }).set_index("Bought"))
+
+    stress = ui.risk_tables(cfg, cfg.fingerprint)
+    st.subheader("What if price gaps overnight?", anchor=False)
+    ui.table(report.pretty(stress["gaps"]))
+    st.caption("Loss of equity from the worst real gaps in our nine stocks through 2024. No stop can prevent these. "
+               "The position size limit is what keeps them small.")
+    st.subheader("How much risk could it have taken?", anchor=False)
+    ui.table(report.pretty(stress["dial"]))
+    st.caption("Same signals on development and validation data, with the position cap raised in step. The last column is the "
+               "share of 10,000 simulated years, built from random months of the strategy's own returns, that reach the "
+               "overall loss limit.")
 
     st.subheader("Breaker fire drill", anchor=False)
     st.markdown("The breaker never had to act at normal risk, so this reruns development and validation data with ten "

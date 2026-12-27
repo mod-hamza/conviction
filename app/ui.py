@@ -11,45 +11,58 @@ import streamlit as st
 from conviction import data, report, seal
 from conviction.benchmarks import benchmark_curves
 from conviction.config import Config, load_config
+from conviction.decision import BUY, HOLD
 from conviction.engine import Result, run
+from conviction.factors import FACTORS
+from conviction.scoring import contributions
 
-SURFACE, GRID, TEXT, MUTED = "#14181b", "#262c30", "#e8eaeb", "#98a1a7"
-FOR, AGAINST = "#199e70", "#c98500"  # emerald supports owning the stock, amber argues against
-SERIES = {"Conviction": FOR, "Same average exposure": AGAINST, "Moving-average rule": "#3987e5",
-          "Treasury bills": "#8a9299", "Buy and hold": "#d55181"}
+SURFACE, GRID, TEXT, MUTED = "#140c19", "#33263d", "#f5eff8", "#a99bb3"
+FOR, AGAINST = "#4a9ff5", "#ea6883"  # ice blue supports owning the stock, rose argues against
+FOR_TINT, AGAINST_TINT, QUIET = "rgba(74,159,245,.12)", "rgba(234,104,131,.12)", "#6d5c7a"
+SERIES = {"Conviction": TEXT, "Same average exposure": "#9b7be8", "Moving-average rule": "#c98a2b",
+          "Treasury bills": MUTED, "Buy and hold": "#2fa394"}
 
 STYLE = """
 <style>
-.block-container {padding: 2.6rem 2.5rem 4rem; max-width: 1400px;}
-h1 {font-size: 1.75rem !important; font-weight: 600 !important; letter-spacing: -0.01em; padding-bottom: 0 !important;}
-h3 {font-size: 1.05rem !important; font-weight: 600 !important; padding-top: 1.1rem !important;}
-.lead {color: #98a1a7; font-size: .97rem; max-width: 74ch; margin: 0 0 .4rem;}
-.tiles {display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 1px; background: #262c30;
-        border: 1px solid #262c30; border-radius: 6px; overflow: hidden;}
-.tile {background: #14181b; padding: .8rem 1rem .85rem;}
-.tile .label {color: #98a1a7; font-size: .8rem;}
-.tile .value {color: #e8eaeb; font-size: 1.45rem; font-weight: 600; line-height: 1.35;}
-.tile .note {color: #98a1a7; font-size: .78rem;}
-.panel {background: #14181b; border: 1px solid #262c30; border-radius: 6px; padding: 1.1rem 1.25rem;}
-.signal {display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;}
-.signal .word {font-size: 1.6rem; font-weight: 600;}
-.signal .score {font-size: 3rem; font-weight: 600; line-height: 1;}
-.scale {position: relative; height: 8px; border-radius: 4px; background: #262c30; margin: 1.1rem 0 1.9rem;}
-.scale .fill {position: absolute; height: 8px; border-radius: 4px; background: #199e70;}
-.scale .mark {position: absolute; top: -4px; width: 2px; height: 16px; background: #e8eaeb;}
-.scale .name {position: absolute; top: 15px; color: #98a1a7; font-size: .76rem; white-space: nowrap;}
-.reason {font-size: .95rem; line-height: 1.55; margin: 0;}
-.factors {width: 100%; border-collapse: collapse; font-size: .9rem;}
-.factors th {text-align: left; color: #98a1a7; font-weight: 400; font-size: .8rem; white-space: nowrap; padding: .45rem .7rem; border-bottom: 1px solid #262c30;}
-.factors td {padding: .6rem .7rem; border-bottom: 1px solid #1d2326; vertical-align: middle;}
-.factors .num {text-align: right; font-variant-numeric: tabular-nums;}
-.factors .reading {color: #98a1a7;}
-.factors .meter {white-space: nowrap;}
-.bar {display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: #262c30; margin-right: .6rem; vertical-align: middle;}
-.bar span {display: block; height: 6px; border-radius: 3px;}
-.status {font-size: .82rem; color: #98a1a7; line-height: 1.5; border-top: 1px solid #262c30; padding-top: .8rem;}
-.status b {color: #e8eaeb; font-weight: 600;}
-.dot {display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .4rem;}
+.block-container {padding: 5.5rem 3.5rem 4rem; max-width: 1360px;}
+h1, h2, h3 {letter-spacing: -0.02em;}
+h3 {padding-top: 2.6rem !important;}
+.lead {color: #a99bb3; font-size: 1.05rem; max-width: 70ch; margin: 0 0 .6rem;}
+.hero {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: .5rem 3.5rem; align-items: end;}
+.hero .when {color: #a99bb3; font-size: 1rem; font-weight: 400; letter-spacing: 0; padding: 0; margin: 0;}
+.hero .number {font-size: clamp(5rem, 13vw, 10.5rem); font-weight: 200; line-height: 1; letter-spacing: -0.05em; margin-left: -.05em;}
+.hero .finding {font-size: 1.45rem; font-weight: 300; line-height: 1.4; margin: 0 0 1rem;}
+.tiles {display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1.5rem 1.75rem; padding: .8rem 0;}
+.tile {border-top: 1px solid #3a2a45; padding-top: .8rem;}
+.tile .label, .tile .note {color: #a99bb3; font-size: .88rem;}
+.tile .value {font-size: 2.1rem; font-weight: 300; line-height: 1.3; letter-spacing: -0.02em;}
+.verdict {display: flex; align-items: baseline; gap: 1.4rem; flex-wrap: wrap;}
+.verdict .score {font-size: 8.5rem; font-weight: 200; line-height: .95; letter-spacing: -0.05em;}
+.verdict .word {font-size: 2.6rem; font-weight: 300;}
+.scale {position: relative; height: 10px; border-radius: 5px; background: #2b1f34; margin: 1.5rem 0 2.5rem;}
+.scale .fill {height: 10px; border-radius: 5px;}
+.scale .mark {position: absolute; top: -5px; width: 2px; height: 20px; background: #f5eff8;}
+.scale .name {position: absolute; top: 18px; color: #a99bb3; font-size: .85rem; white-space: nowrap; padding: 0 .5rem;}
+.reason {font-size: 1.05rem; line-height: 1.6; margin: 0;}
+.panel {background: #221629; border-radius: 14px; padding: 1.5rem 1.75rem;}
+.balance .row {display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 3.6rem; gap: 1.25rem; align-items: center;
+               padding: .8rem 0; border-top: 1px solid #2b1f34;}
+.balance .name {font-weight: 500;}
+.balance .saw {color: #a99bb3; font-size: .9rem;}
+.balance .track {position: relative; height: 10px;}
+.balance .middle {position: absolute; left: 50%; top: -9px; width: 1px; height: 28px; background: #6d5c7a;}
+.balance .bar {position: absolute; top: 0; height: 10px;}
+.balance .points {text-align: right; font-size: 1.3rem; font-weight: 300; font-variant-numeric: tabular-nums;}
+.status {font-size: .88rem; color: #a99bb3; border-top: 1px solid #33263d; margin-top: 3rem; padding-top: 1rem;}
+.status b {color: #f5eff8; font-weight: 500;}
+[data-testid="stMarkdownContainer"] table {display: block; overflow-x: auto; max-width: 100%;}
+.dot {display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .5rem;}
+@media (max-width: 640px) {
+  .block-container {padding: 4.5rem 1.1rem 3rem;}
+  .balance .row {grid-template-columns: minmax(0, 1fr) 3.4rem; gap: .5rem 1rem;}
+  .balance .track {grid-row: 2; grid-column: 1 / -1; margin: .5rem 0;}
+  .verdict .score {font-size: 6.5rem;}
+}
 </style>
 """
 
@@ -85,6 +98,11 @@ def curves(_cfg: Config, fingerprint: str, start: pd.Timestamp, end: pd.Timestam
 @st.cache_data(show_spinner="Running ablation and robustness checks (about 10 seconds)")
 def research(_cfg: Config, fingerprint: str) -> dict:
     return report.research_tables(_cfg)
+
+
+@st.cache_data(show_spinner="Running the strategy at higher risk")
+def risk_tables(_cfg: Config, fingerprint: str) -> dict[str, pd.DataFrame]:
+    return report.risk_tables(_cfg)
 
 
 def settings() -> Config:
@@ -124,23 +142,59 @@ def tiles(items: list[tuple[str, str, str]]) -> None:
     st.html(f'<div class="tiles">{cells}</div>')
 
 
-def sidebar_status() -> None:
+def hero(when: str, number: str, finding: str) -> None:
+    st.html(f'<div class="hero"><div><h1 class="when">{escape(when)}</h1><div class="number">{escape(number)}</div></div>'
+            f'<p class="finding">{escape(finding)}</p></div>')
+
+
+def verdict(day: pd.Series, cfg: Config) -> None:
+    """Score, signal and where the score sits between the exit and entry levels."""
+    score, rules = day["conviction"], cfg.decision
+    color = FOR if day["signal"] in (BUY, HOLD) else AGAINST
+    # The exit label sits left of its mark and the entry label right of it, so they never collide.
+    marks = "".join(f'<div class="mark" style="left:{v:g}%"></div><div class="name" style="{side}">{n} {v:g}</div>'
+                    for v, n, side in ((rules.exit_threshold, "sell", f"right:{100 - rules.exit_threshold:g}%"),
+                                       (rules.entry_threshold, "buy", f"left:{rules.entry_threshold:g}%")))
+    st.html(f'<div class="verdict"><span class="score">{score:.0f}</span><span class="word" style="color:{color}">'
+            f'{day["signal"].capitalize()}</span></div><div class="scale"><div class="fill" '
+            f'style="width:{score:.1f}%;background:{color}"></div>{marks}</div>')
+
+
+def balance(day: pd.Series, cfg: Config) -> None:
+    """The five factors pulling for and against, in points around a neutral score of 50."""
+    rows = ""
+    for name, points in contributions(day, cfg).items():
+        factor, width = FACTORS[name], min(abs(points) / (50 * max(cfg.weights.values())), 1) * 50
+        seen = factor.reading(day[f"raw_{name}"], cfg.factors[name])
+        place = (f"left:50%;background:{FOR};border-radius:0 5px 5px 0" if points >= 0 else
+                 f"right:50%;background:{AGAINST};border-radius:5px 0 0 5px")
+        rows += (f'<div class="row"><div><div class="name">{factor.label}</div>'
+                 f'<div class="saw">{escape(seen[0].upper() + seen[1:])}</div></div><div class="track">'
+                 f'<div class="middle"></div><div class="bar" style="width:{width:.1f}%;{place}"></div></div>'
+                 f'<div class="points">{points:+.1f}</div></div>')
+    st.html(f'<div class="balance">{rows}</div>')
+
+
+def status(only_if_changed: bool = False) -> None:
+    """Whether the settings on screen are the frozen ones: under every page, and above it when they differ."""
     cfg = settings()
+    if only_if_changed and seal.is_official(cfg):
+        return
     if seal.is_official(cfg):
         dot, title, note = FOR, "Frozen strategy", "Settings match the version used for the sealed test."
     else:
         changed = ", ".join(seal.mismatches(cfg)) or "final test not run"
         dot, title, note = AGAINST, "Test period hidden", f"Differs from the frozen strategy: {changed}."
-    st.sidebar.html(f'<div class="status"><span class="dot" style="background:{dot}"></span><b>{title}</b><br>'
-                    f'{escape(note)}<br><br>{cfg.symbol}, daily bars. Simulated trades only, no real money.</div>')
+    st.html(f'<div class="status"><span class="dot" style="background:{dot}"></span><b>{title}.</b> '
+            f'{escape(note)} {cfg.symbol}, daily bars. Simulated trades only, no real money.</div>')
 
 
 def figure(height: int, **layout) -> go.Figure:
     fig = go.Figure()
     fig.update_layout(
         height=height, margin=dict(l=8, r=8, t=28, b=8), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color=MUTED, size=12, family="Source Sans, sans-serif"), hovermode="x unified", bargap=0.35,
-        hoverlabel=dict(bgcolor="#1d2326", bordercolor=GRID, font=dict(color=TEXT)),
+        font=dict(color=MUTED, size=13, family="'Inter Tight', 'Segoe UI', sans-serif"), hovermode="x unified", bargap=0.35,
+        hoverlabel=dict(bgcolor="#221629", bordercolor=GRID, font=dict(color=TEXT)),
         legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(color=TEXT)),
     )
     fig.update_xaxes(gridcolor=GRID, showgrid=False, zeroline=False, linecolor=GRID, automargin=True)

@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-PAGES = ["overview", "replay", "factor_lab", "risk_center", "journal", "report"]
+PAGES = ["overview", "replay", "factor_lab", "risk_center", "proof", "journal", "report"]
 
 
 def open_page(name: str) -> AppTest:
@@ -49,3 +49,22 @@ def test_factor_lab_reruns_when_a_factor_is_switched_off():
     page.toggle(key="lab_on_trend").set_value(False).run()
     assert not page.exception
     assert any("entries are the same" in m.value for m in page.markdown)
+
+
+def test_proof_page_catches_a_planted_bug():
+    page = open_page("proof")
+    assert page.success and not page.error
+    page.session_state["proof_leak"] = "Uses tomorrow's score"
+    page.run()
+    assert not page.exception
+    assert page.error and "Caught" in page.error[0].value and not page.success
+
+
+def test_replay_scores_the_viewers_guess_only_after_the_reveal():
+    page = open_page("replay")
+    day = page.session_state["replay_day"]
+    page.session_state[f"guess_{day:%Y%m%d}"] = "Higher"
+    page.run()
+    assert not any("You said" in m.value for m in page.markdown)
+    page.toggle(key=f"reveal_{day:%Y%m%d}").set_value(True).run()
+    assert any("You said higher" in m.value for m in page.markdown)
