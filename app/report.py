@@ -1,6 +1,7 @@
 """Research Report: method, evidence and limits in one place."""
 
 import json
+import re
 
 import pandas as pd
 import streamlit as st
@@ -14,7 +15,9 @@ from conviction.factors import FACTORS
 def _document(name: str) -> None:
     path = data.ROOT / "docs" / name
     if path.exists():
-        st.markdown(path.read_text(encoding="utf-8").replace("$", "\\$"))
+        # Links between documents only work in the repository, so keep their text and drop the target.
+        text = re.sub(r"\[([^\]]+)\]\((?!http)[^)]+\)", r"\1", path.read_text(encoding="utf-8"))
+        st.markdown(text.replace("$", "\\$"))
     else:
         st.info(f"docs/{name} has not been written yet.")
 

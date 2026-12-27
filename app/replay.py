@@ -117,7 +117,7 @@ def _reveal(day: pd.Timestamp, today: pd.Series, result) -> None:
         t = trade.iloc[0]
         for when, price, word in ((t["entry_date"], t["entry_price"], "Bought"), (t["exit_date"], t["exit_price"], "Sold")):
             if fig.data[0].x[0] <= when <= later.index[-1]:
-                fig.add_scatter(x=[when], y=[price], mode="markers+text", text=[word], textposition="top center",
+                fig.add_scatter(x=[when], y=[price], mode="markers+text", text=[f"  {word}"], textposition="middle right",
                                 textfont=dict(color=ui.TEXT), hovertemplate=f"{word} at ${price:,.2f}<extra></extra>",
                                 marker=dict(size=11, color=ui.TEXT, line=dict(color=ui.SURFACE, width=2)))
     ui.show(fig, "future")

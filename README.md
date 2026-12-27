@@ -6,9 +6,13 @@ You can replay any past decision, see exactly why it was made, and then reveal w
 Built for the Dumroo Hackathon 2026, Problem 1. Historical data and simulated trades only.
 
 **The honest result:** in the sealed 2025-26 test the strategy made **+0.83%** with a **2.25%** worst drawdown. It did
-not beat holding the same average amount of stock (+3.18%) or Treasury bills (+8.02%). The risk rules worked. The
-five factors did not show useful timing skill. One-page summary ([PDF](docs/ONE_PAGER.pdf), [text](docs/ONE_PAGER.md)),
+not beat holding the same average amount of stock (+3.18%). 68% of 1,000 randomly timed versions did at least as well, so
+the timing was no better than luck. The risk rules worked. One-page summary ([PDF](docs/ONE_PAGER.pdf), [text](docs/ONE_PAGER.md)),
 [full report](docs/BACKTEST_REPORT.md).
+
+**Try to catch it cheating.** The Proof page replaces every price after a date you choose and checks that no earlier decision
+changes. Then you can plant a look-ahead bug and watch the check find it. The same page shows the luck test and which
+strengths of edge our backtest could have noticed.
 
 ## Set up
 
@@ -35,9 +39,10 @@ pip install -r requirements.txt
 | Command | What it does |
 |---|---|
 | `streamlit run dashboard.py` | Opens the dashboard at http://localhost:8501 |
-| `python -m pytest` | Runs all tests, in about half a minute |
+| `python -m pytest` | Runs all tests, in about a minute |
 | `python -m conviction backtest` | Prints results for the current settings, next to the frozen ones if you changed anything |
 | `python -m conviction final` | Recomputes the sealed test and checks that it reproduces the saved result |
+| `python -m conviction controls` | Repeats the luck and planted-edge experiments: about 24,000 backtests, five minutes on eight cores |
 | `python -m conviction report` | Rebuilds the report and the CSV ledgers in `results/` |
 | `python -m conviction fetch` | Downloads the data again. Optional, needs the network |
 
@@ -53,12 +58,13 @@ target. Edit it, then run `python -m conviction backtest`.
 
 ```
 config/strategy.yaml   every setting
-conviction/            the system: data, factors, scoring, decision, risk, engine, metrics, research, report
+conviction/            the system: data, factors, scoring, decision, risk, engine, metrics, research, controls, report
 app/, dashboard.py     the dashboard
 tests/                 automated tests
 data/                  cached prices and PROVENANCE.json
-results/               the freeze record, the sealed result, the decision and trade ledgers
-docs/                  report, one-pager, architecture, AI log, demo script, interview guide, checklist
+results/               the freeze record, the sealed result, the luck experiments, the decision and trade ledgers
+demo/                  draft demo video
+docs/                  report, one-pager, architecture, experiment protocol, AI log, demo script, interview guide, checklist
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit together.

@@ -51,12 +51,24 @@ Three large AAPL trends (2017, 2019-20 and 2020-21) made about three quarters of
 is what overfitting or luck looks like, and it is why we kept data back.
 
 **Did your own factor work?**
-No. It measures something the others do not, but removing it slightly improved both periods. We kept it because
+No. It measures something the others do not, but on nine stocks its timing gain was -0.18% (p = 0.60). We kept it because
 dropping it after seeing results would be cherry-picking.
 
+**Is the result just luck?**
+We cannot tell it apart from luck. We slid the score to random dates 1,000 times, and 68% of those did at least as well in the test.
+
+**Then what did the sealed test prove?**
+On its own, little. We planted artificial edges, and two years of one stock missed even a very strong one 64% of the time. On nine
+stocks over eight years, a 0.2 correlation was found every time, and our score showed nothing (p = 0.40). So a strong edge is
+very unlikely, and a weak one (0.05) is still possible: that test finds it only 30% of the time.
+
+**Did you design those experiments after seeing the test?**
+Yes, and we say so. The protocol was committed to git before they ran, and they cannot change the strategy.
+
 **How do you know there is no look-ahead?**
-Orders fill the next day, and a test scrambles the future and requires the past to stay identical. We also planted
-two look-ahead bugs to confirm the test catches them.
+Orders fill the next day, and a test scrambles the future and requires the past to stay identical. You can run it yourself on the
+Proof page, and plant a bug to see it caught. Peeking one day ahead lifts development return only from 21.6% to 25.6%, so
+the number alone would never have looked suspicious.
 
 **Was the test really unseen?**
 The code never computed it before the freeze. But we knew roughly how AAPL had done, so it is not a perfect blind test.

@@ -12,6 +12,7 @@ flowchart LR
   E --> L[daily ledger and trades]
   L --> M[metrics] --> RP[report]
   L --> UI[dashboard]
+  L --> C[controls: luck and planted edges] --> RP
   SEAL[seal: how far may we look?] --> RP
   SEAL --> UI
 ```
@@ -29,7 +30,9 @@ flowchart LR
 | `engine.py` | The daily loop: open, stop, close, decide |
 | `metrics.py` | Performance figures for any period |
 | `benchmarks.py` | Buy and hold, Treasury bills, moving-average rule, matched exposure |
-| `research.py` | Ablation, robustness, regimes, walk-forward, other stocks |
+| `research.py` | Ablation, robustness, regimes, walk-forward, other stocks, gap and risk stress, the look-ahead check |
+| `controls.py` | Placebo, planted-edge and nine-stock experiments ([protocol](CONTROLS_PROTOCOL.md)) |
+| `counterfactual.py` | What would have changed a decision |
 | `seal.py` | Freeze the strategy and guard the test period |
 | `report.py` | Write the report and ledgers from computed values |
 
@@ -76,7 +79,10 @@ many small losses.
 ## Why there is no look-ahead
 
 - Every indicator uses trailing windows only, and orders fill on the next session.
-- A test replaces all data after a date with nonsense and requires every earlier decision to be identical.
+- A test replaces all data after a date with nonsense and requires every earlier decision to be identical. It uses two false
+  futures, one that jumps and one that crashes. With only one, a bug that peeks at tomorrow's direction escapes about half the time.
+- The tests also plant two look-ahead bugs and require the check to catch both.
+- `tests/test_ledger_audit.py` rechecks every published fill, stop and profit against the raw prices, without importing the engine.
 - `seal.py` ties the test period to hashes of the settings, the strategy code and the data. If any of them changes, the
   dashboard and command line stop at the end of validation.
 

@@ -7,6 +7,8 @@ Written during the build. The tool was Claude Code (Claude Opus 5.6). Times are 
 - Reviewing the original written plan and pointing out its weaknesses
 - Writing the Python code, tests, dashboard and documents
 - Running backtests and drafting the interpretation
+- A second session that audited the finished project, added the luck experiments and redesigned the dashboard. The person asked
+  for an audit, improvements and a better design, and was mostly away while the work was done
 
 The product idea, the choice of stock and market, the five factor themes and starting weights, the starting risk
 limits, the list of dashboard pages and the honesty rules came from the human brief.
@@ -22,6 +24,11 @@ limits, the list of dashboard pages and the honesty rules came from the human br
 | The first report headline did not mention that Treasury bills beat the strategy | Reading the report critically | Added to the headline |
 | Factor explanations had lookback periods written into the text, so they would have been wrong after a settings change | Code review before the first run | The text now reads the settings |
 | Two dashboard pages showed different drawdowns with no explanation | Looking at the running pages | Added labels: one is measured from the account peak, the other from the period peak |
+| The architecture document said prices are validated before use. Only the tests called the validator | Searching for every caller during the audit | Loading prices now validates them |
+| The look-ahead check used one false future. A bug that peeks at tomorrow's direction escaped when the false price happened to move the same way as the real one | Planting that bug and seeing "0 changed" | Two false futures, one up and one down. Planted bugs are now part of the tests |
+| We compared a strategy whose cash earns nothing with Treasury bills, which is harsh on the strategy | Questioning our own headline | Both versions are shown. With interest the test return is +8.29% against +8.02% |
+| The experiment protocol tested the whole score on AAPL only, where the test is too weak to see much | Reading the planted-edge result | An amendment, committed before it was run |
+| The redesign removed the only heading from the Overview page | The page checker waited for a heading that never came | Heading restored |
 | A replay caption claimed nothing later had been sent to the page, but the jump menu lists later dates | Reviewing the wording | It now says that no later price has been sent |
 
 ## What was changed or rejected
@@ -50,5 +57,8 @@ limits, the list of dashboard pages and the honesty rules came from the human br
 6. Ran validation and the comparison stocks once. The result was weak. Nothing was changed.
 7. Froze the settings, code and data at 16:02:19, and opened the test period at 16:02:29. The strategy has not
    changed since.
+
+8. In the second session, wrote [the protocol](CONTROLS_PROTOCOL.md) for the luck experiments, committed it, and only then ran them. The
+   test result was already known. The strategy, settings and prices were not touched, and their hashes still match the freeze.
 
 One caveat about step 3: the 70/40 result had been seen before the thresholds were changed.
