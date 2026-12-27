@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from .validation import validate
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 COLUMNS = ["open", "high", "low", "close", "volume", "dividend", "split"]
@@ -61,9 +63,11 @@ def fetch(symbols: list[str]) -> None:
 
 
 def load(symbol: str, until: str | pd.Timestamp | None = None) -> pd.DataFrame:
-    """Read cached bars. `until` drops later rows, which is how the test period stays sealed."""
+    """Read and validate cached bars. `until` drops later rows, which is how the test period stays sealed."""
     path = csv_path(symbol)
     if not path.exists():
         raise FileNotFoundError(f"{path} is missing. Run: python -m conviction fetch")
     bars = pd.read_csv(path, index_col="date", parse_dates=["date"])
+    if symbol != TBILL:  # a yield, not a tradeable price: it has no volume and can reach zero
+        validate(bars)
     return bars if until is None else bars.loc[:pd.Timestamp(until)]
