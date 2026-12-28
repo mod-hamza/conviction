@@ -1,4 +1,4 @@
-"""Live: the frozen strategy on prices it has never seen, as they arrive."""
+"""Live experiment: the frozen strategy on new prices, as they arrive. Not part of the competition entry."""
 
 from html import escape
 
@@ -103,8 +103,9 @@ def _panel(symbol: str, cfg) -> None:
 
 def render() -> None:
     cfg = ui.settings()
-    ui.header("Live", "The strategy is frozen, so every new day is a test it cannot have been tuned for. "
-                      "Real prices, pretend money, no broker.")
+    ui.header("Live experiment", "The frozen strategy on new prices, with a simulated account and no broker.")
+    st.info("This page is separate from the competition entry, which uses historical AAPL data only. A few days of paper trading say "
+            "nothing about performance.", icon=":material/science:")
     if not seal.is_official(cfg):
         st.warning("The live test runs only with the frozen strategy. Restore the original settings, code and data to see it.",
                    icon=":material/lock:")

@@ -10,7 +10,7 @@ from conviction.metrics import drawdown, period_returns, summarize
 from conviction.research import with_cash_interest
 
 
-def _finding(cfg, name: str, gain: dict[str, float]) -> str:
+def _finding(cfg, name: str, gain: dict[str, float], trades: int) -> str:
     """The result in words, worked out from the numbers on the page."""
     beaten = gain["Conviction"] > gain["Same average exposure"]
     text = (f"It {'beat' if beaten else 'did not beat'} simply holding the same average amount of stock "
@@ -20,6 +20,8 @@ def _finding(cfg, name: str, gain: dict[str, float]) -> str:
         luck = controls["luck"][name.lower().removeprefix("sealed ")]
         as_good = sum(p >= luck["real"] for p in luck["placebos"]) / len(luck["placebos"])
         text += f" {as_good:.0%} of {len(luck['placebos']):,} randomly timed versions did at least as well."
+        if luck["p"] >= 0.05:
+            text += f" With {trades} closed trades, that neither shows an edge nor rules one out."
     return text
 
 
@@ -31,7 +33,7 @@ def render() -> None:
     curves = ui.curves(cfg, cfg.fingerprint, *span)
     gain = {k: c.iloc[-1] / c.iloc[0] - 1 for k, c in curves.items()}
     ui.hero(f"{name}, {span[0]:%B %Y} to {span[1]:%B %Y}, {cfg.symbol}", f"{m['total_return']:+.2%}",
-            _finding(cfg, name, gain))
+            _finding(cfg, name, gain, m["trades"]))
     interest = with_cash_interest(result, data.load(data.TBILL, until=span[1])["close"], span)
 
     include_hold = st.toggle("Include buy and hold", help="It is fully invested, so it dwarfs the other lines.")
@@ -87,7 +89,7 @@ def render() -> None:
 
     with st.expander("Benchmark table"):
         ui.table(report.pretty(report.benchmark_table(curves)))
-        st.caption("Same average exposure holds the strategy's average stock allocation every day. It ignores costs "
-                   "and uses hindsight, but it is the fair test of whether the timing added anything.")
+        st.caption("Same average exposure holds the strategy's average stock allocation every day. It isolates "
+                   "timing, but strictly: it pays no costs and uses hindsight.")
     with st.expander("All metrics by period"):
         ui.table(report.pretty(report.period_metrics(result)[list(report.METRICS)]).T)

@@ -14,7 +14,7 @@ import pandas as pd
 from . import data, seal
 from .benchmarks import benchmark_curves
 from .config import FACTOR_NAMES, Config
-from .controls import load_controls
+from .controls import load_controls, load_recheck
 from .decision import explain
 from .engine import Result, run
 from .factors import FACTORS
@@ -115,30 +115,30 @@ def factor_controls(controls: dict) -> pd.DataFrame:
         found = controls["nine_stocks"][name]
         rows[FACTORS[name].label] = {
             "Timing gain added": f"{found['added']:+.2%}", "p": f"{found['p']:.3f}",
-            "Verdict": "helps" if found["p"] < 0.05 / len(FACTOR_NAMES) else "no evidence it helps"}
+            "Verdict": "helps" if found["p"] < 0.05 / len(FACTOR_NAMES) else "no reliable evidence"}
     return pd.DataFrame(rows).T
 
 
-def power_verdict(controls: dict) -> str:
-    """Smallest planted edge that each test noticed at least 80% of the time."""
-    planted = controls["planted"]
+def power_verdict(planted: dict) -> str:
+    """Smallest planted edge that each test noticed at least 80% of the time. `planted` comes from load_recheck."""
     found = {key: next((s for s, d in zip(planted["strengths"], rates) if d >= 0.8), None)
              for key, rates in planted["detected"].items()}
     names = {"nine stocks": "The nine-stock test", "full run": "The ten-year AAPL run", "test": "The two-year sealed test"}
-    parts = [f"{label} reliably notices an edge of {found[key]:g} or more." if found[key] is not None else
-             f"{label} does not reliably notice even an edge of {planted['strengths'][-1]:g}." for key, label in names.items()]
+    parts = [f"{label} usually noticed a planted edge of {found[key]:g} or more." if found[key] is not None else
+             f"{label} usually missed even a planted edge of {planted['strengths'][-1]:g}." for key, label in names.items()]
     return " ".join(parts)
 
 
-def nine_stock_verdict(controls: dict) -> str:
-    """The comparison with real power: the whole score on nine stocks, beside what that test can detect."""
-    pooled, planted = controls["nine_stocks"], controls["planted"]
+def nine_stock_verdict(controls: dict, planted: dict) -> str:
+    """The whole score on nine stocks, beside what that test can detect."""
+    pooled = controls["nine_stocks"]
     p, rates = pooled["whole score"]["p"], dict(zip(planted["strengths"], planted["detected"]["nine stocks"]))
-    outcome = "It timed them better than luck." if p < 0.05 else "That is not distinguishable from luck."
+    outcome = ("That is evidence of better timing than random." if p < 0.05 else
+               "That is no reliable evidence of an edge. It is not proof that there is none.")
     return (f"On AAPL and eight other stocks together, the whole score gained {pooled['whole score']['added']:+.2%} against the "
-            f"median random version (p = {p:.2f}). {outcome} The same test noticed a planted edge of 0.2 in {rates[0.2]:.0%} of "
-            f"draws, 0.1 in {rates[0.1]:.0%} and 0.05 in {rates[0.05]:.0%}. "
-            + ("" if p < 0.05 else "So a strong edge is very unlikely, and a weak one cannot be ruled out."))
+            f"median random version (p = {p:.2f}). {outcome} The same test would have "
+            f"noticed a planted edge of 0.2 in {rates[0.2]:.0%} of draws, 0.1 in {rates[0.1]:.0%} and 0.05 in {rates[0.05]:.0%}. "
+            "That is evidence against a large, steady edge of the kind we planted, and says little about a small one.")
 
 
 def factor_verdicts(tables: dict) -> pd.DataFrame:
@@ -150,7 +150,7 @@ def factor_verdicts(tables: dict) -> pd.DataFrame:
             sharpe = tables[f"ablation_{period}"]["sharpe"]
             change[period] = sharpe["full"] - sharpe[f"without {name}"]
         helped = [v > 0 for v in change.values()]
-        verdict = "helped in both" if all(helped) else "hurt in both" if not any(helped) else "mixed"
+        verdict = "better with it" if all(helped) else "worse with it" if not any(helped) else "mixed"
         rows[FACTORS[name].label] = {
             "Sharpe added, development": f"{change['development']:+.2f}",
             "Sharpe added, validation": f"{change['validation']:+.2f}", "Verdict": verdict}
@@ -197,7 +197,8 @@ def write_report(cfg: Config) -> Path:
     drill, stress = tables["drill"], risk_tables(cfg)
     broken = stress["dial"].index[stress["dial"]["breaker_trips"] > 0]
     luck = controls["luck"]
-    detected, strengths = controls["planted"]["detected"], controls["planted"]["strengths"]
+    recheck = load_recheck(cfg)
+    detected, strengths = recheck["detected"], recheck["strengths"]
     interest = pd.DataFrame({name.capitalize(): {
         "Conviction, with interest on idle cash": f"{with_cash_interest(result, yields, span):+.2%}",
         "Treasury bills only": f"{benchmarks[name].loc['Treasury bills', 'total_return']:+.2%}"}
@@ -236,12 +237,14 @@ ${cfg.starting_capital:,.0f}. Strategy frozen {frozen['frozen_at_utc']}, test pe
 **In the sealed test the strategy returned {test['total_return']:+.2%} with a worst drawdown of
 {test['max_drawdown']:.2%}. It {verb} holding the same average amount of stock all the time
 ({matched['total_return']:+.2%}), and it earned {'more' if test['total_return'] > bills['total_return'] else 'less'} than Treasury bills ({bills['total_return']:+.2%}).**
-Most of the account sat in cash, which earns nothing in this simulation. The risk rules held: the drawdown limit of {cfg.risk.max_drawdown:.0%} was
+Most of the account sat in cash, which earns nothing in this simulation. The small drawdown comes mostly from small positions, not
+from good timing. The drawdown limit of {cfg.risk.max_drawdown:.0%} was
 {"never reached" if metrics['breaker_trips'].sum() == 0 else "reached"}. The monthly target of
 {cfg.monthly_target:.0%} was met in {test['months_on_target']:.0f} of {test['months']:.0f} test months.
 
-Test-period uncertainty is large. The Sharpe ratio is {test['sharpe']:.2f} with a standard error of about
-{error:.2f}, and the 95% interval for the win rate is {low:.0%} to {high:.0%} on {test['trades']:.0f} trades.
+**We have no reliable evidence that the timing has an edge, and no proof that it has none.** Test-period uncertainty is large. The Sharpe ratio is {test['sharpe']:.2f} with a standard error of about
+{error:.2f}, and the 95% interval for the win rate is {low:.0%} to {high:.0%} on {test['trades']:.0f} trades. Both assume independent
+observations. Why the test came out this way: [retrospective](RETROSPECTIVE.md).
 
 ## All metrics by period
 
@@ -257,8 +260,9 @@ The worst trade shows the true gap risk.
 """ + "\n\n".join(f"**{name.capitalize()}**\n\n{markdown(pretty(table), 'Portfolio')}"
                   for name, table in benchmarks.items()) + f"""
 
-- *Same average exposure* holds the strategy's average stock allocation every day. It is the fair test of
-  timing, because it carries about the same amount of market risk. It ignores costs and uses hindsight.
+- *Same average exposure* holds the strategy's average stock allocation every day, so it carries about the same
+  market risk. It isolates timing, but it is a strict yardstick: it pays no costs, never gets stopped out and knows the average in
+  advance. Randomly timed versions of our own strategy also trailed it, by a median of {-pd.Series(luck['test']['placebos']).median():.2%} in the test.
 - *Moving-average rule* uses the same stops, sizing and costs, but buys whenever the 50-day average is above
   the 200-day average.
 - *Buy and hold* is fully invested, so it carries many times the risk.
@@ -269,7 +273,9 @@ with matched exposure barely moves, because that portfolio would earn about the 
 
 {markdown(interest, "Portfolio")}
 
-## Is it better than luck?
+## Did the timing beat random timing?
+
+**Short answer: we cannot tell.** Nothing below shows an edge, and nothing below shows that there is none.
 
 These experiments were designed after the test result was known, and [the protocol](CONTROLS_PROTOCOL.md) was written before they were
 run. They cannot change the strategy. They only show what its result means.
@@ -280,15 +286,28 @@ of placebos that did at least as well.
 
 {markdown(luck_table, "AAPL")}
 
-**Could the test have seen an edge?** We planted artificial edges of known strength (correlation with the next 20 days'
-return) and counted how often the backtest noticed them. Strength 0 is noise, and is noticed 5% of the time by design.
+How to read p, and its limits:
+
+- A small p would be evidence of an edge. A large p is **not** evidence that there is no edge. It says this result is common among
+  random versions.
+- Sliding assumes that Apple behaved in a similar way throughout. It did not: its trend and volatility changed.
+- A slid score overlaps itself, so {controls['draws']['placebo']:,} slides are far fewer than {controls['draws']['placebo']:,} independent histories.
+- The four rows are not independent, and we did not correct for reading four of them. None would pass anyway.
+
+**Could the backtest have seen an edge?** We planted artificial edges of known strength (correlation with the next 20 days'
+return) and counted how often the backtest noticed them. Strength 0 is noise. To be noticed, an edge must beat 95%
+of the placebos. With 200 draws each share can be off by a few points. These are corrected figures: our first count used a bar
+that was too low for nine stocks ([why, and both versions](RETROSPECTIVE.md)).
 
 {markdown(power_table, "Planted strength")}
 
-{power_verdict(controls)} So the engine finds an edge when a strong one exists, but **our sealed test alone could not have
-proved or ruled out a realistic edge**. The nine-stock comparison is the more informative one.
+{power_verdict(recheck)} So the engine can find a strong edge, but **our sealed test alone could not have
+shown or ruled out a realistic one**. For scale, 0.5 is far stronger than anything a real daily signal should be expected to reach.
 
-**The whole score on nine stocks** (development and validation data, added to the protocol as an amendment). {nine_stock_verdict(controls)}
+**The whole score on nine stocks** (development and validation data, added to the protocol as an amendment). {nine_stock_verdict(controls, recheck)}
+
+Limits of the nine stocks: all are large US companies that are still trading, so failures are missing. They move together, so they
+are worth fewer than nine independent tests. AAPL is one of them and was used to design the rules. The years are the design years.
 
 ## Profit by period
 
@@ -330,8 +349,9 @@ last column counts 10,000 simulated years built from random months of the strate
 
 ## Did each factor help?
 
-**On nine stocks.** The strongest evidence we have. For each factor we slid only its own score, {controls['draws']['factor']} times, and averaged
-over AAPL and eight other stocks. With five factors tested, a factor needs p below 0.01.
+**On nine stocks.** The largest sample we have, with the limits listed above. For each factor we slid only its own score, {controls['draws']['factor']} times, and averaged
+over AAPL and eight other stocks. With five factors tested, a factor needs p below 0.01. That
+is a cautious bar: missing it means no reliable evidence of help, not proof of no help.
 
 {markdown(factor_controls(controls), "Factor")}
 
@@ -358,7 +378,7 @@ flip a verdict. We did not run ablation on the test period.
 {markdown(pd.DataFrame({'Development': tables['predictive_development'], 'Validation': tables['predictive_validation']}).map(lambda v: f"{v:+.2f}"), "Score")}
 
 The windows overlap, so there are only about 75 independent observations in development and 25 in validation.
-Values within about 0.23 and 0.40 of zero respectively are indistinguishable from chance.
+Values within about 0.23 and 0.40 of zero respectively often appear by chance alone.
 
 **Overlap between factors** (rank correlation, development and validation)
 
@@ -386,7 +406,7 @@ Every variant that was run is listed.
 
 {markdown(pretty(peers), "Stock")}
 
-The rules beat matched exposure on {better} of {len(peers)} stocks.
+The rules beat matched exposure on {better} of {len(peers)} stocks. These stocks move together, so that count is weak evidence either way.
 
 ## Assumptions
 
@@ -396,6 +416,8 @@ The rules beat matched exposure on {better} of {len(peers)} stocks.
   at the open. A stop fill can be slightly below the day's low, which errs against us.
 - Prices are split-adjusted. Dividends are paid as cash on the ex-date to shares held overnight.
 - Idle cash earns nothing, and Sharpe and Sortino use a zero risk-free rate.
+- The seal covers the code, not memory. We knew that {cfg.symbol} had risen, and the AI tools that proposed the rules may have learned
+  about the test years from their training data.
 - 252 sessions a year. Partial months count as months. Undefined metrics are shown as n/a.
 """
     REPORT_PATH.parent.mkdir(exist_ok=True)

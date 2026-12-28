@@ -12,7 +12,8 @@ flowchart LR
   E --> L[daily ledger and trades]
   L --> M[metrics] --> RP[report]
   L --> UI[dashboard]
-  L --> C[controls: luck and planted edges] --> RP
+  L --> C[controls: random timing and planted edges] --> RP
+  L --> W[retrospective: why it came out this way]
   SEAL[seal: how far may we look?] --> RP
   SEAL --> UI
 ```
@@ -31,9 +32,10 @@ flowchart LR
 | `metrics.py` | Performance figures for any period |
 | `benchmarks.py` | Buy and hold, Treasury bills, moving-average rule, matched exposure |
 | `research.py` | Ablation, robustness, regimes, walk-forward, other stocks, gap and risk stress, the look-ahead check |
-| `controls.py` | Placebo, planted-edge and nine-stock experiments ([protocol](CONTROLS_PROTOCOL.md)) |
+| `controls.py` | Placebo, planted-edge and nine-stock experiments ([protocol](CONTROLS_PROTOCOL.md)), and the later correction |
+| `retrospective.py` | Explain the finished test: time in the market, missed rises, each trade ([result](RETROSPECTIVE.md)). Changes nothing |
 | `counterfactual.py` | What would have changed a decision |
-| `live.py` | Run the frozen strategy on Yahoo's latest prices. Writes nothing |
+| `live.py` | The separate live experiment. Not part of the entry. Writes nothing |
 | `seal.py` | Freeze the strategy and guard the test period |
 | `report.py` | Write the report and ledgers from computed values |
 
@@ -77,8 +79,9 @@ restarts from current equity. Repeated trips can therefore add up to more than 1
 **Target.** Reaching the monthly target changes nothing. Stopping early would cut the few large wins that pay for the
 many small losses.
 
-## The live test
+## The live experiment (not part of the entry)
 
+- It is off unless `CONVICTION_LIVE=1`. Without it, the dashboard does not load this code or use the network.
 - It uses the same scoring and engine code as the backtest. It refuses to run if the settings, code or data differ from the freeze.
 - The account starts in cash at the last sealed close, so its first order can only fill on a later price.
 - While a market is open, today's bar is unfinished. The page shows what the decision would be "if the day closed now" and

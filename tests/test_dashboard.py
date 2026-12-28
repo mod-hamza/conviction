@@ -68,3 +68,16 @@ def test_replay_scores_the_viewers_guess_only_after_the_reveal():
     assert not any("You said" in m.value for m in page.markdown)
     page.toggle(key=f"reveal_{day:%Y%m%d}").set_value(True).run()
     assert any("You said higher" in m.value for m in page.markdown)
+
+
+@pytest.mark.parametrize("switch, shown", [(None, False), ("0", False), ("1", True)])
+def test_competition_mode_leaves_the_live_experiment_out(monkeypatch, switch, shown):
+    import streamlit as st
+    titles, original = [], st.navigation
+    monkeypatch.delenv("CONVICTION_LIVE", raising=False)
+    if switch:
+        monkeypatch.setenv("CONVICTION_LIVE", switch)
+    monkeypatch.setattr(st, "navigation", lambda pages, **kw: titles.extend(p.title for p in pages) or original(pages, **kw))
+    page = AppTest.from_file("../dashboard.py", default_timeout=60).run()
+    assert not page.exception
+    assert titles[0] == "Overview" and ("Live experiment" in titles) is shown

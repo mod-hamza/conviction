@@ -1,17 +1,19 @@
 # AI and research log
 
-Written during the build. The tool was Claude Code (Claude Opus 5.6). Times are UTC on 27 December 2026.
+Claude Code recorded the build as it progressed. Codex later reviewed the project conversation and local results and added the opening and closing notes. The build spanned 27–28 December 2026. Times are UTC.
+
+## 1. Planning before implementation (retrospective)
+
+Hamza supplied the competition brief and asked Codex for a direction and a Claude Code prompt. Codex proposed Conviction, AAPL, the five factor themes and initial weights, the starting risk rules, Decision Replay and factor comparisons. Hamza passed that AI-assisted brief to Claude Code. He also asked how to document AI assistance without publishing a transcript.
 
 ## What AI was used for
 
 - Reviewing the original written plan and pointing out its weaknesses
 - Writing the Python code, tests, dashboard and documents
 - Running backtests and drafting the interpretation
-- A second session that audited the finished project, added the luck experiments and redesigned the dashboard. The person asked
-  for an audit, improvements and a better design, and was mostly away while the work was done
+- An overnight review after Hamza asked Claude to audit and improve the build. Claude added the luck experiments and redesigned the dashboard.
 
-The product idea, the choice of stock and market, the five factor themes and starting weights, the starting risk
-limits, the list of dashboard pages and the honesty rules came from the human brief.
+Claude made the technical revisions below during implementation. Hamza's later requests included live paper testing, public access and a character-led demo. He also supplied the voiceover.
 
 ## What AI got wrong, and how it was caught
 
@@ -58,7 +60,7 @@ limits, the list of dashboard pages and the honesty rules came from the human br
 7. Froze the settings, code and data at 16:02:19, and opened the test period at 16:02:29. The strategy has not
    changed since.
 
-8. In the second session, wrote [the protocol](CONTROLS_PROTOCOL.md) for the luck experiments, committed it, and only then ran them. The
+8. During the overnight review, wrote [the protocol](CONTROLS_PROTOCOL.md) for the luck experiments, committed it, and only then ran them. The
    test result was already known. The strategy, settings and prices were not touched, and their hashes still match the freeze.
 
 9. After the documents were finished, the human asked for live data. The AI added the Live page. It reads new prices, never writes
@@ -70,3 +72,36 @@ limits, the list of dashboard pages and the honesty rules came from the human br
    dashboard screens in the film are captures of the real dashboard.
 
 One caveat about step 3: the 70/40 result had been seen before the thresholds were changed.
+
+## Post-build review by Codex
+
+Hamza requested a second review and help understanding the result. Codex corrected the earlier attribution of the design to a human-only brief. All 113 tests passed locally. A fresh backtest reproduced the 0.83% test return and 2.25% maximum drawdown. The daily ledger showed a $1,017.07 increase in equity and the trade ledger showed two wins in seven closed trades. Positions crossed both test boundaries, so summing closed trades alone gives a different number.
+
+Codex recommended keeping the competition demo focused on historical AAPL data and describing the timing results as inconclusive. These are review recommendations, not completed changes. No strategy parameters were changed during this review.
+
+## Final review before submission (28 December 2026)
+
+Hamza, a beginner in trading, asked for this pass after reading Codex's review, and used it to frame the request: historical AAPL focus, careful
+statistical wording, a retrospective, a beginner's guide, interview practice and honest attribution. Hamza set one limit in particular: do not claim
+that seven trades prove the strategy equals luck. Claude Code did the work below. The technical findings are Codex's or Claude Code's, as marked, and
+not Hamza's.
+
+| Change | Prompted by | What was done |
+|---|---|---|
+| Competition mode | Codex's review, Hamza's request | The dashboard shows historical AAPL only. The live experiment is off unless a setting turns it on |
+| "No better than luck" removed | Codex's review, Hamza's request | README, report, dashboard, one-pager and guide now say "no reliable evidence of an edge", and that this is not proof of none |
+| "A strong edge is very unlikely" removed | Claude Code, while auditing its own claims | The planted-edge counts were too generous. Noise was drawn separately for each stock, so the bar was lower than in the placebo test. Corrected for nine stocks: 0.05 from 30% to 13%, 0.1 from 66% to 34%, 0.2 from 100% to 94%. The first results are kept |
+| "The fair test of timing" removed | Claude Code | Matched exposure is strict: random versions of our strategy also fell short of it |
+| [Retrospective](RETROSPECTIVE.md) | Hamza's request | Computed from the finished ledger. Labelled as made after the test |
+| Two tests failed after a settings change | Claude Code, while practising the live exercises | The tests for the live page depended on the frozen settings. A finalist would have seen them fail during the call. Fixed |
+| One-pager and its PDF | Codex's correction, Hamza's request | They credited only Claude Code. They now name Codex's part in the design |
+
+**Rejected in this pass**
+
+- Changing the entry, exit, stop or size after the retrospective showed late re-entries. It would be tuning on the test.
+- Trying a new version of Rejection Pressure, for the same reason.
+- Overwriting the first planted-edge results with the corrected ones. Both are kept.
+- Deleting the live experiment. It is separated instead.
+
+None of Codex's recommendations was rejected. The demo video was not changed. It still says "Was he at least better than luck?" and "Now Vic is live", and
+the [demo script](DEMO_SCRIPT.md) explains both. The strategy, its settings and the published results are unchanged, and their hashes still match the freeze.

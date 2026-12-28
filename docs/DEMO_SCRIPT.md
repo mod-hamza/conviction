@@ -20,4 +20,11 @@ voice is AI-generated (ElevenLabs), from [this text](../demo/vic_voiceover.txt).
 | 1:10 | "Now Vic is live. Real prices. Pretend money." | Live page, real screen, captured on 28 December 2026 |
 | 1:13 | "Go on. Try to catch him. Conviction." | |
 
+**What the video does not say.** It was made before the final review and has not been changed since.
+
+- 0:47: "Was he at least better than luck?" 68% is the right count, but it does not prove that the timing is luck. Seven closed trades cannot
+  settle that. The careful wording is "we found no reliable evidence of an edge".
+- 1:10: "Now Vic is live." The live experiment is separate from the competition entry and is off by default in the dashboard. The entry
+  uses historical data only.
+
 If you present live, open every page once first. Results are cached after that, so they appear at once.

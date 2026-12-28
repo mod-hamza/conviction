@@ -1,4 +1,4 @@
-"""Proof: try to catch the system cheating, then ask whether its result is luck."""
+"""Proof: try to catch the system cheating, then ask what its result can and cannot show."""
 
 import numpy as np
 import pandas as pd
@@ -6,7 +6,7 @@ import streamlit as st
 
 from app import ui
 from conviction import data, report
-from conviction.controls import load_controls
+from conviction.controls import load_controls, load_recheck
 from conviction.metrics import summarize
 from conviction.research import LEAKS, decisions_that_saw_the_future, run_with_leak, scramble_future
 
@@ -66,7 +66,7 @@ def _catch_it_cheating(cfg) -> None:
 
 
 def _luck(cfg, results: dict) -> None:
-    st.subheader("Is the result better than luck?", anchor=False)
+    st.subheader("Did it beat random timing?", anchor=False)
     st.markdown("We slid the conviction score along the calendar, so it kept its shape but lost its link to the market, and "
                 f"traded it {results['draws']['placebo']:,} times with the same stops, sizing and costs. *Timing gain* is the return "
                 "minus the return of holding the same average amount of stock.")
@@ -84,15 +84,15 @@ def _luck(cfg, results: dict) -> None:
     fig.update_xaxes(tickformat="+.0%", title="Timing gain")
     fig.update_yaxes(title="Random versions", range=[0, counts.max() * 1.25])
     ui.show(fig, "luck")
-    verdict = "better than luck by our 5% standard" if luck["p"] < 0.05 else "**not distinguishable from luck**"
+    verdict = ("That passes our 5% standard for evidence of better timing." if luck["p"] < 0.05 else
+               "So this is **no reliable evidence of an edge**. It is not proof that there is none.")
     st.markdown(f"{(placebos >= luck['real']).mean():.0%} of the random versions did at least as well (p = {luck['p']:.2f}). "
-                f"The timing was {verdict}.")
+                f"{verdict}")
 
 
-def _planted(results: dict) -> None:
-    st.subheader("Could this test have seen a real edge?", anchor=False)
-    planted = results["planted"]
-    st.markdown("A test that never finds anything proves nothing. So we planted an artificial edge of known strength, "
+def _planted(planted: dict) -> None:
+    st.subheader("Could this backtest have seen an edge?", anchor=False)
+    st.markdown("A test that never finds anything tells you nothing. So we planted an artificial edge of known strength, "
                 "and counted how often the backtest noticed it.")
     fig = ui.figure(290, hovermode="x unified")
     for key, label, color in (("nine stocks", "Nine stocks, 8 years", ui.FOR), ("full run", "AAPL, 10 years", "#9b7be8"),
@@ -103,12 +103,14 @@ def _planted(results: dict) -> None:
     fig.update_xaxes(title="Strength of the planted edge (correlation with the next 20 days)")
     fig.update_yaxes(tickformat=".0%", range=[0, 1.05], title="Noticed")
     ui.show(fig, "power")
-    st.markdown(report.power_verdict(results))
+    st.markdown(report.power_verdict(planted))
+    st.caption("Corrected figures. Our first count used a bar that was too low for nine stocks. The Retrospective in the Research "
+               "Report shows both. A planted edge is artificial and steady, and a real one would not be.")
 
 
-def _factors(results: dict) -> None:
+def _factors(results: dict, planted: dict) -> None:
     st.subheader("What nine stocks say", anchor=False)
-    st.markdown(report.nine_stock_verdict(results))
+    st.markdown(report.nine_stock_verdict(results, planted))
     st.markdown("Then one factor at a time: slide only that factor's score and compare. This uses about eight times "
                 "as many trades as AAPL alone, and trading frequency stays similar.")
     ui.table(report.factor_controls(results))
@@ -122,9 +124,10 @@ def render() -> None:
     _catch_it_cheating(cfg)
     results = load_controls(cfg)
     if results is None:
-        st.info("The luck and planted-edge experiments describe the frozen strategy. Restore its settings to see them, or "
+        st.info("The random-timing and planted-edge experiments describe the frozen strategy. Restore its settings to see them, or "
                 "run `python -m conviction controls`.")
         return
     _luck(cfg, results)
-    _planted(results)
-    _factors(results)
+    planted = load_recheck(cfg)
+    _planted(planted)
+    _factors(results, planted)

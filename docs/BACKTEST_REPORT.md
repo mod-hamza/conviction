@@ -11,12 +11,14 @@ $100,000. Strategy frozen 2026-12-27T16:02:19+00:00, test period first opened
 **In the sealed test the strategy returned +0.83% with a worst drawdown of
 -2.25%. It did not beat holding the same average amount of stock all the time
 (+3.18%), and it earned less than Treasury bills (+8.02%).**
-Most of the account sat in cash, which earns nothing in this simulation. The risk rules held: the drawdown limit of 10% was
+Most of the account sat in cash, which earns nothing in this simulation. The small drawdown comes mostly from small positions, not
+from good timing. The drawdown limit of 10% was
 never reached. The monthly target of
 1% was met in 1 of 24 test months.
 
-Test-period uncertainty is large. The Sharpe ratio is 0.19 with a standard error of about
-0.72, and the 95% interval for the win rate is 8% to 64% on 7 trades.
+**We have no reliable evidence that the timing has an edge, and no proof that it has none.** Test-period uncertainty is large. The Sharpe ratio is 0.19 with a standard error of about
+0.72, and the 95% interval for the win rate is 8% to 64% on 7 trades. Both assume independent
+observations. Why the test came out this way: [retrospective](RETROSPECTIVE.md).
 
 ## All metrics by period
 
@@ -85,8 +87,9 @@ The worst trade shows the true gap risk.
 | Treasury bills | +8.02% | +3.99% | 0.00% | 0.02% | n/a | n/a |
 | Buy and hold | +39.56% | +18.42% | -30.65% | 29.11% | 0.73 | 1.08 |
 
-- *Same average exposure* holds the strategy's average stock allocation every day. It is the fair test of
-  timing, because it carries about the same amount of market risk. It ignores costs and uses hindsight.
+- *Same average exposure* holds the strategy's average stock allocation every day, so it carries about the same
+  market risk. It isolates timing, but it is a strict yardstick: it pays no costs, never gets stopped out and knows the average in
+  advance. Randomly timed versions of our own strategy also trailed it, by a median of 1.49% in the test.
 - *Moving-average rule* uses the same stops, sizing and costs, but buys whenever the 50-day average is above
   the 200-day average.
 - *Buy and hold* is fully invested, so it carries many times the risk.
@@ -100,7 +103,9 @@ with matched exposure barely moves, because that portfolio would earn about the 
 | Conviction, with interest on idle cash | +30.14% | +10.74% | +8.29% |
 | Treasury bills only | +7.49% | +10.47% | +8.02% |
 
-## Is it better than luck?
+## Did the timing beat random timing?
+
+**Short answer: we cannot tell.** Nothing below shows an edge, and nothing below shows that there is none.
 
 These experiments were designed after the test result was known, and [the protocol](CONTROLS_PROTOCOL.md) was written before they were
 run. They cannot change the strategy. They only show what its result means.
@@ -116,22 +121,35 @@ of placebos that did at least as well.
 | Test | -2.35% | -1.49% | 0.68 |
 | Full run | -3.37% | -4.42% | 0.45 |
 
-**Could the test have seen an edge?** We planted artificial edges of known strength (correlation with the next 20 days'
-return) and counted how often the backtest noticed them. Strength 0 is noise, and is noticed 5% of the time by design.
+How to read p, and its limits:
+
+- A small p would be evidence of an edge. A large p is **not** evidence that there is no edge. It says this result is common among
+  random versions.
+- Sliding assumes that Apple behaved in a similar way throughout. It did not: its trend and volatility changed.
+- A slid score overlaps itself, so 1,000 slides are far fewer than 1,000 independent histories.
+- The four rows are not independent, and we did not correct for reading four of them. None would pass anyway.
+
+**Could the backtest have seen an edge?** We planted artificial edges of known strength (correlation with the next 20 days'
+return) and counted how often the backtest noticed them. Strength 0 is noise. To be noticed, an edge must beat 95%
+of the placebos. With 200 draws each share can be off by a few points. These are corrected figures: our first count used a bar
+that was too low for nine stocks ([why, and both versions](RETROSPECTIVE.md)).
 
 | Planted strength | Nine stocks, 8 years | AAPL, 10 years | AAPL, 2-year test |
 |---|---:|---:|---:|
-| 0 | 5% | 5% | 5% |
-| 0.05 | 30% | 11% | 8% |
-| 0.1 | 66% | 19% | 4% |
-| 0.2 | 100% | 48% | 8% |
-| 0.3 | 100% | 77% | 16% |
+| 0 | 2% | 2% | 6% |
+| 0.05 | 13% | 9% | 8% |
+| 0.1 | 34% | 16% | 4% |
+| 0.2 | 94% | 39% | 8% |
+| 0.3 | 100% | 74% | 17% |
 | 0.5 | 100% | 98% | 36% |
 
-The nine-stock test reliably notices an edge of 0.2 or more. The ten-year AAPL run reliably notices an edge of 0.5 or more. The two-year sealed test does not reliably notice even an edge of 0.5. So the engine finds an edge when a strong one exists, but **our sealed test alone could not have
-proved or ruled out a realistic edge**. The nine-stock comparison is the more informative one.
+The nine-stock test usually noticed a planted edge of 0.2 or more. The ten-year AAPL run usually noticed a planted edge of 0.5 or more. The two-year sealed test usually missed even a planted edge of 0.5. So the engine can find a strong edge, but **our sealed test alone could not have
+shown or ruled out a realistic one**. For scale, 0.5 is far stronger than anything a real daily signal should be expected to reach.
 
-**The whole score on nine stocks** (development and validation data, added to the protocol as an amendment). On AAPL and eight other stocks together, the whole score gained +0.41% against the median random version (p = 0.40). That is not distinguishable from luck. The same test noticed a planted edge of 0.2 in 100% of draws, 0.1 in 66% and 0.05 in 30%. So a strong edge is very unlikely, and a weak one cannot be ruled out.
+**The whole score on nine stocks** (development and validation data, added to the protocol as an amendment). On AAPL and eight other stocks together, the whole score gained +0.41% against the median random version (p = 0.40). That is no reliable evidence of an edge. It is not proof that there is none. The same test would have noticed a planted edge of 0.2 in 94% of draws, 0.1 in 34% and 0.05 in 13%. That is evidence against a large, steady edge of the kind we planted, and says little about a small one.
+
+Limits of the nine stocks: all are large US companies that are still trading, so failures are missing. They move together, so they
+are worth fewer than nine independent tests. AAPL is one of them and was used to design the rules. The years are the design years.
 
 ## Profit by period
 
@@ -206,26 +224,27 @@ The limit was first reached at 2.0% a trade, against 0.5% in our settings. We di
 
 ## Did each factor help?
 
-**On nine stocks.** The strongest evidence we have. For each factor we slid only its own score, 200 times, and averaged
-over AAPL and eight other stocks. With five factors tested, a factor needs p below 0.01.
+**On nine stocks.** The largest sample we have, with the limits listed above. For each factor we slid only its own score, 200 times, and averaged
+over AAPL and eight other stocks. With five factors tested, a factor needs p below 0.01. That
+is a cautious bar: missing it means no reliable evidence of help, not proof of no help.
 
 | Factor | Timing gain added | p | Verdict |
 |---|---:|---:|---:|
-| Trend strength | +0.57% | 0.269 | no evidence it helps |
-| Momentum | +0.89% | 0.239 | no evidence it helps |
-| Volume confirmation | +0.35% | 0.368 | no evidence it helps |
-| Volatility regime | +1.67% | 0.055 | no evidence it helps |
-| Rejection Pressure | -0.18% | 0.597 | no evidence it helps |
+| Trend strength | +0.57% | 0.269 | no reliable evidence |
+| Momentum | +0.89% | 0.239 | no reliable evidence |
+| Volume confirmation | +0.35% | 0.368 | no reliable evidence |
+| Volatility regime | +1.67% | 0.055 | no reliable evidence |
+| Rejection Pressure | -0.18% | 0.597 | no reliable evidence |
 
 **On AAPL, by removing each factor**
 
 | Factor | Sharpe added, development | Sharpe added, validation | Verdict |
 |---|---:|---:|---:|
 | Trend strength | +0.26 | -0.66 | mixed |
-| Momentum | +0.25 | +0.08 | helped in both |
+| Momentum | +0.25 | +0.08 | better with it |
 | Volume confirmation | -0.15 | +0.28 | mixed |
 | Volatility regime | +0.31 | -0.19 | mixed |
-| Rejection Pressure | -0.02 | -0.08 | hurt in both |
+| Rejection Pressure | -0.02 | -0.08 | worse with it |
 
 Each row removes one factor and rescales the others. Full results:
 
@@ -267,7 +286,7 @@ flip a verdict. We did not run ablation on the test period.
 | conviction | -0.05 | -0.26 |
 
 The windows overlap, so there are only about 75 independent observations in development and 25 in validation.
-Values within about 0.23 and 0.40 of zero respectively are indistinguishable from chance.
+Values within about 0.23 and 0.40 of zero respectively often appear by chance alone.
 
 **Overlap between factors** (rank correlation, development and validation)
 
@@ -338,7 +357,7 @@ Every variant that was run is listed.
 | PFE | +4.94% | -7.56% | 0.25 | 23 | 26.1% | -1.08 | +2.84% | +23% |
 | DIS | +0.46% | -5.29% | 0.04 | 24 | 29.2% | -3.14 | +3.05% | +12% |
 
-The rules beat matched exposure on 3 of 9 stocks.
+The rules beat matched exposure on 3 of 9 stocks. These stocks move together, so that count is weak evidence either way.
 
 ## Assumptions
 
@@ -348,4 +367,6 @@ The rules beat matched exposure on 3 of 9 stocks.
   at the open. A stop fill can be slightly below the day's low, which errs against us.
 - Prices are split-adjusted. Dividends are paid as cash on the ex-date to shares held overnight.
 - Idle cash earns nothing, and Sharpe and Sortino use a zero risk-free rate.
+- The seal covers the code, not memory. We knew that AAPL had risen, and the AI tools that proposed the rules may have learned
+  about the test years from their training data.
 - 252 sessions a year. Partial months count as months. Undefined metrics are shown as n/a.

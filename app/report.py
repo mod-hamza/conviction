@@ -67,8 +67,8 @@ def _data() -> None:
 def render() -> None:
     cfg = ui.settings()
     ui.header("Research Report", "How the system works, what the evidence says and where it falls short.")
-    summary, factors, evidence, full, source = st.tabs(
-        ["Design and limits", "Factors", "Evidence", "Full backtest report", "Data"])
+    summary, factors, evidence, full, why, source = st.tabs(
+        ["Design and limits", "Factors", "Evidence", "Full backtest report", "Retrospective", "Data"])
     with summary:
         _document("ONE_PAGER.md")
     with factors:
@@ -80,5 +80,7 @@ def render() -> None:
         if not seal.is_official(cfg):
             st.warning("Your current settings differ from the frozen strategy. This report describes the frozen one.")
         _document("BACKTEST_REPORT.md")
+    with why:
+        _document("RETROSPECTIVE.md")
     with source:
         _data()

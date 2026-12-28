@@ -1,4 +1,4 @@
-"""Control experiments: is the result luck, and could this test have seen a real edge at all?
+"""Control experiments: does the timing beat random timing, and could the backtest have seen an edge?
 
 The design is in docs/CONTROLS_PROTOCOL.md, written before the first run. Nothing here can change the
 strategy. It only shows what the frozen result means.
@@ -158,3 +158,50 @@ def load_controls(cfg: Config) -> dict | None:
         return None
     results = json.loads(_path().read_text(encoding="utf-8"))
     return results if results["config"] == cfg.fingerprint and seal.is_official(cfg) else None
+
+
+def recheck_power(cfg: Config) -> dict:
+    """Count the planted edges again, against the bar that the placebo test really uses.
+
+    Added after a review of `run_controls`, whose results stay as they were. There, a planted edge had to beat
+    planted noise, drawn separately for each stock. The placebo test slides all nine stocks together, so its
+    random results spread more widely and its bar is higher.
+    """
+    saved = json.loads(_path().read_text(encoding="utf-8"))
+    symbols, start = [cfg.symbol, *data.PEERS], cfg.periods["development"][0]
+    end, research_end = cfg.periods["test"][1], cfg.periods["validation"][1]
+    pooled, single = {"pooled": (start, research_end)}, {"test": cfg.periods["test"], "full run": (start, end)}
+    draws = saved["draws"]
+    rng = np.random.default_rng(SEED)        # repeats the shifts and seeds of run_controls exactly
+    rng.integers(MIN_SHIFT, len(_market(cfg.symbol, end)[1]) - MIN_SHIFT, draws["placebo"])
+    shifts = rng.integers(MIN_SHIFT, len(_market(cfg.symbol, research_end)[1]) - MIN_SHIFT, draws["factor"]).tolist()
+    jobs = [(s, research_end, pooled, "placebo", k) for k in shifts for s in symbols]
+    jobs += [(s, research_end, pooled, "planted", (x, (SEED, i, d, n))) for i, x in enumerate(STRENGTHS)
+             for d in range(draws["planted"]) for n, s in enumerate(symbols)]
+    alone = [(cfg.symbol, end, single, "planted", (x, (SEED, i, d))) for i, x in enumerate(STRENGTHS)
+             for d in range(draws["planted"])]
+    with ProcessPoolExecutor(WORKERS) as pool:
+        nine = np.array([g["pooled"] for g in pool.map(_run, jobs, chunksize=20)]).reshape(-1, len(symbols)).mean(axis=1)
+        aapl = pd.DataFrame(list(pool.map(_run, alone, chunksize=20)))
+    placebo, planted = nine[:len(shifts)], nine[len(shifts):].reshape(len(STRENGTHS), -1)
+    bars = {"nine stocks": float(np.quantile(placebo, 0.95))} | {
+        k: float(np.quantile(saved["luck"][k]["placebos"], 0.95)) for k in single}
+    gains = {"nine stocks": planted} | {k: aapl[k].to_numpy().reshape(len(STRENGTHS), -1) for k in single}
+    return {"config": cfg.fingerprint, "strengths": list(STRENGTHS), "bars": bars,
+            "spread": float(placebo.std()), "first_spread": float(planted[0].std()),
+            "first_detected": {k: [float((g > np.quantile(v[0], 0.95)).mean()) for g in v] for k, v in gains.items()},
+            "detected": {k: [float((g > bars[k]).mean()) for g in v] for k, v in gains.items()}}
+
+
+def _recheck_path():
+    return seal.RESULTS_DIR / "power_recheck.json"
+
+
+def save_recheck(cfg: Config) -> dict:
+    found = recheck_power(cfg)
+    _recheck_path().write_text(json.dumps(found, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return found
+
+
+def load_recheck(cfg: Config) -> dict:
+    return json.loads(_recheck_path().read_text(encoding="utf-8")) if _recheck_path().exists() else save_recheck(cfg)

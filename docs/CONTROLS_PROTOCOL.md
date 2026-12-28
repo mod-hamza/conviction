@@ -44,3 +44,12 @@ Added after experiments 1 to 3 had been run and read, and before this one was ru
 the only setting with real power to notice an edge, yet experiment 1 used AAPL alone. So we also slide the whole conviction
 score on all nine stocks, with the same 200 shifts as experiment 2 and the same statistic. Development and validation data
 only. Below 0.05 counts as better than luck.
+
+## Correction, 28 December 2026
+
+Added after all results were known. Everything above is unchanged, and so is `results/controls.json`.
+
+A review found that experiment 3 does not match the placebo test on nine stocks. The planted noise was drawn separately for each stock, but
+the placebo slides all nine together. So "detected" used a lower bar than the placebo test does, and the power was overstated. `recheck_power`
+in `controls.py` repeats the same draws, confirms the published counts, and counts again with the bar of the placebo test. Both
+versions are in the [retrospective](RETROSPECTIVE.md), section 8. No p-value changes.

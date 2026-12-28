@@ -65,6 +65,7 @@ def test_new_prices_never_change_an_earlier_decision():
 def page(monkeypatch):
     """Opens the page on a given feed. None means the feed is down."""
     from app import live as view
+    monkeypatch.setattr(seal, "is_official", lambda cfg: True)  # so a live settings change does not break these tests
 
     def open_page(feed):
         def fetch(symbol):

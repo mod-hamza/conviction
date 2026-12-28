@@ -12,9 +12,9 @@ conviction score for AAPL. Buy at 60 or more, sell at 50 or less, otherwise hold
 | **Rejection Pressure (our own)** | 20% | Repeated recovery from intraday selling may reveal patient buyers | **-0.18% (0.60)** |
 
 Here p is the share of random versions that did as well. With five factors tested, one counts as helping only if p is
-below 0.01. **None does.** Rejection Pressure averages lower wick
-minus upper wick, divided by the day's range, over 20 days. The idea came from candlestick "rejection wicks". It
-does measure something new: its rank correlation with 20-day return is -0.03, against 0.69 for Chaikin Money Flow. It just did not help.
+below 0.01. **None does**. Rejection Pressure averages lower wick
+minus upper wick, divided by the day's range, over 20 days. The idea came from candlestick "rejection wicks". It is not
+momentum in disguise (rank correlation -0.03), but we could not show that it helps.
 
 **Risk.** Each trade plans to lose at most 0.5% of equity, with a stop 2 ATR below entry. A position is at most 25% of
 equity, with no leverage or shorting. After a 10% drawdown the system sells and pauses for 21 sessions. The target is
@@ -28,22 +28,24 @@ equity, with no leverage or shorting. After a 10% drawdown the system sells and 
 | Months on target | 15 of 72 | 2 of 24 | **1 of 24** |
 | Random timing that did as well | 12% | 88% | **68%** |
 
-**Is it luck?** We borrowed two ideas from medical trials. *Placebo:* we traded 1,000 randomly shifted copies of our score, and 68%
-did at least as well in the test. *Known dose:* we planted artificial edges to see what our backtest can notice. The two-year test
-missed even a huge one (0.5 correlation) 64% of the time, so on its own it proves little. On nine stocks a 0.2 edge was found every
-time, and our score showed none (p = 0.40). A strong edge is very unlikely. We would not trade this.
+**What the test can and cannot say.** We have no reliable evidence of an edge, and no proof that there is none: seven trades are too
+few. *Placebo:* of 1,000 copies with the score moved to other dates, 68% did at least as well. *Known dose:* we planted artificial edges to see what our
+backtest notices. The two-year test missed even a huge one (0.5 correlation) 64% of the time. Nine stocks noticed 0.2 in 94% of draws, but 0.05 in only
+13%, and our score showed no clear edge there (p = 0.40).
 
-**Limits.** AAPL is a winner picked with hindsight. The code sealed the test, but we knew roughly how AAPL had done. We designed the
-luck experiments after the test, though before running them. A weak edge could still exist. A gap can beat a stop: the
-worst trade lost 1.18% of equity against 0.5% planned.
+**Why it fell short (worked out after the test).** 92% of the account was cash. Apple rose 6.5% while we held it and 30.6% while we did not. After six of
+seven sales we bought back higher. Without its best trade the test shows -1.7%.
 
-**Left out, and why.** Shorting, leverage and several stocks at once (more risk rules than we could test well). News
-and machine learning (hard to explain, easy to overfit). Trailing stops (one more setting to tune). Interest on idle cash (with it
-the test return is +8.3% against +8.0% for Treasury bills). Parameter search (it would have found luck).
+**Limits.** AAPL is a winner picked with hindsight. The code sealed the test, but we knew roughly how AAPL had done, and AI models may know recent prices.
+The placebo tests were designed later. The nine stocks are related survivors. A gap can beat a stop: the worst trade lost 1.18% of equity against 0.5% planned.
 
-**AI log.** We used Claude Code to challenge the plan, write the code, tests and documents, design the dashboard and run the backtests.
-*What it got wrong:* rounding stopped the breaker tripping at exactly 10%; the documents said prices were validated on loading
-when only the tests did it; its look-ahead check could miss one kind of bug half the time; the first headline left out Treasury bills.
-*What was changed or rejected:* our factor first counted one measurement three times; 63-day momentum overlapped
-with trend; 70/40 thresholds gave only 9 trades in six years; retuning after the weak validation was rejected. More in
-[AI_LOG.md](AI_LOG.md).
+**Left out, and why.** Shorting, leverage and several stocks at once (too much to test well). News
+and machine learning (hard to explain, easy to overfit). Interest on idle cash (with it the test return is +8.3% against +8.0% for Treasury bills).
+Parameter search (it would fit noise). Live paper trading (a separate experiment, switched off here).
+
+**AI log.** *Used for:* Codex proposed the project, stock, factor themes, first weights and risk rules. Claude Code challenged that plan, wrote the code,
+tests, documents, dashboard and video, and ran the backtests. Codex then reviewed it. Hamza directed the work and made the AI voiceover.
+*What it got wrong:* rounding stopped the breaker tripping at exactly 10%; the look-ahead check could miss one kind of bug half the time; we first
+claimed that a strong edge was "very unlikely", from detection rates that were too high (0.05 was given as 30%).
+*What was changed or rejected:* our factor first counted one measurement three times; 70/40 thresholds gave only 9 trades in six years; retuning
+after the weak validation was rejected. More in [AI_LOG.md](AI_LOG.md).
