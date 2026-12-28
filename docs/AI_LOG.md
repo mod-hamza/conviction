@@ -77,7 +77,15 @@ No language model takes part in a trading decision. The strategy is fixed arithm
 ### 12. Website
 - **Questionable:** the homepage opened with a large +0.83% and no context, and the character from the film was missing.
 - **Changed:** an introduction with Vic, shortcuts to Replay and Proof, and the result explained in a sentence.
-- **Rejected:** a separate landing page, and Vic on every page. In Replay his expression depends only on that day's decision, so it cannot give away the outcome.
+- **Rejected at this point:** a separate landing page, and Vic on every page. In Replay his expression depends only on that day's decision, so it cannot give away the outcome.
+
+### 13. The 3D website
+- **My direction:** rebuild the website as a full 3D experience in which Vic moves around and reacts.
+- **AI advised against it:** Claude Code thought a rewrite was too risky so close to the deadline and suggested a small 3D addition instead. I went ahead.
+- **AI implemented:** a separate Next.js, React and Three.js app, written with a second AI coding assistant. It adapts Vic from the demo film. Claude Code
+  deployed it and added it to this repository.
+- **Kept safe:** the site only shows data exported from the Python engine. The strategy, the data and the sealed result did not change, and the Python dashboard still runs.
+- **Checked by:** exporting the data again, which gave identical files, and browser tests of every page on desktop and phone sizes.
 
 ## Smaller mistakes that were caught
 

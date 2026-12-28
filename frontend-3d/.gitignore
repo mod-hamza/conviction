@@ -1,0 +1,6 @@
+node_modules/
+.next/
+.next-vic/
+qa/
+*.log
+*.tsbuildinfo

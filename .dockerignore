@@ -1,6 +1,7 @@
 .git
 .venv
 .claude
+frontend-3d
 demo/*
 !demo/conviction_demo_competition.mp4
 **/__pycache__

@@ -17,7 +17,16 @@ not beat holding the same average amount of stock (+3.18%), and 68% of 1,000 ran
 changes. Then you can plant a look-ahead bug and watch the check find it. The same page compares the result with random timing and shows which
 strengths of edge our backtest could have noticed.
 
-**Open it now:** <https://conviction.itshamza.me>
+**Open it now:** <https://conviction.itshamza.me>, an interactive 3D story with a research lab and a look-ahead test.
+
+## Two parts
+
+| Part | What it does | Where |
+|---|---|---|
+| Python research engine | Computes everything: factors, decisions, risk, the backtest and every published number. It has its own Streamlit dashboard, which reruns real backtests when you change a setting | `conviction/`, `dashboard.py` ([online](https://conviction.169-58-66-146.sslip.io)) |
+| 3D website | Presents the results in the browser with Next.js, React and Three.js. It shows data exported from the engine and calculates no trades itself | [`frontend-3d/`](frontend-3d/README.md) ([online](https://conviction.itshamza.me)) |
+
+If you change the strategy, look at the Python dashboard. The website keeps showing the frozen results until its data is exported again.
 
 **Watch the demo (75 seconds):** [demo/conviction_demo_competition.mp4](demo/conviction_demo_competition.mp4), or online at <https://conviction.itshamza.me/video>
 
@@ -39,6 +48,15 @@ macOS or Linux:
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+To run the 3D website you need Node 22.12 or newer. It opens at http://127.0.0.1:3210:
+
+```bash
+cd frontend-3d
+npm ci
+npm run build
+npm start
 ```
 
 ## Run
@@ -79,7 +97,8 @@ paper trading say nothing about performance.
 ```
 config/strategy.yaml   every setting
 conviction/            the system: data, factors, scoring, decision, risk, engine, metrics, research, controls, retrospective, report, live
-app/, dashboard.py     the dashboard
+app/, dashboard.py     the Python dashboard
+frontend-3d/           the 3D website, with its own README, data and browser tests
 tests/                 automated tests
 data/                  cached prices and PROVENANCE.json
 results/               the freeze record, the sealed result, the experiments and their correction, the decision and trade ledgers
@@ -92,7 +111,10 @@ docs/                  one-pager, report, retrospective, beginner's guide, archi
 
 ## Deployment
 
-The server checks this repository every two minutes. A new commit on `main` is built into an image, and the build runs all the tests
+The two parts are published separately. For the Python dashboard, the server checks this repository every two minutes. A new commit on `main` is built into an image, and the build runs all the tests
 and reproduces the sealed result. If anything fails, the old version stays online. See [deploy/cd.sh](deploy/cd.sh).
+
+The 3D website is a set of static files in its own container, updated by hand ([steps](frontend-3d/README.md#publish)). The automatic deployment never
+touches it, and a [test](tests/test_deploy.py) checks that.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit together.

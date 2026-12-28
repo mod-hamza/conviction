@@ -11,7 +11,8 @@ flowchart LR
   P[portfolio: cash and shares] --> E
   E --> L[daily ledger and trades]
   L --> M[metrics] --> RP[report]
-  L --> UI[dashboard]
+  L --> UI[Python dashboard]
+  L --> X[JSON export] --> W3[3D website]
   L --> C[controls: random timing and planted edges] --> RP
   L --> W[retrospective: why it came out this way]
   SEAL[seal: how far may we look?] --> RP
@@ -78,6 +79,13 @@ restarts from current equity. Repeated trips can therefore add up to more than 1
 
 **Target.** Reaching the monthly target changes nothing. Stopping early would cut the few large wins that pay for the
 many small losses.
+
+## The 3D website
+
+- [`frontend-3d/`](../frontend-3d/README.md) is a separate Next.js, React and Three.js app. It contains no trading logic.
+- `scripts/archive.py` exports the published ledger, trades and tables. `scripts/proof.py` runs the look-ahead check for five dates with the engine's
+  own functions, on development and validation data only.
+- Every page is a static file, so the live site needs no Python and no Node server. It is published separately from the Python dashboard.
 
 ## The live experiment (not part of the entry)
 
