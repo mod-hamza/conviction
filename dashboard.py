@@ -2,13 +2,14 @@
 
 import streamlit as st
 
-from app import factor_lab, journal, overview, proof, replay, report, risk_center, ui
+from app import factor_lab, journal, live, overview, proof, replay, report, risk_center, ui
 
 st.set_page_config(page_title="Conviction", page_icon=":material/query_stats:", layout="wide")
 ui.apply_style()
 
 page = st.navigation([
     st.Page(overview.render, title="Overview", icon=":material/monitoring:", default=True),
+    st.Page(live.render, title="Live", icon=":material/sensors:", url_path="live"),
     st.Page(replay.render, title="Decision Replay", icon=":material/history:", url_path="replay"),
     st.Page(factor_lab.render, title="Factor Lab", icon=":material/tune:", url_path="factor-lab"),
     st.Page(risk_center.render, title="Risk Center", icon=":material/shield:", url_path="risk"),

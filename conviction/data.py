@@ -30,6 +30,14 @@ def csv_path(symbol: str) -> Path:
     return DATA_DIR / f"{symbol.strip('^').lower()}_daily.csv"
 
 
+def tidy(raw: pd.DataFrame) -> pd.DataFrame:
+    """Yahoo's daily table with our column names and plain dates."""
+    bars = raw.rename(columns=str.lower).rename(columns={"dividends": "dividend", "stock splits": "split"})
+    bars = bars.reindex(columns=COLUMNS)
+    bars.index = pd.DatetimeIndex(bars.index.tz_localize(None).normalize(), name="date")
+    return bars.round(6)
+
+
 def fetch(symbols: list[str]) -> None:
     """Download daily bars and record where they came from. Needs the network and yfinance."""
     import yfinance as yf
@@ -40,11 +48,9 @@ def fetch(symbols: list[str]) -> None:
         raw = yf.Ticker(symbol).history(start=FETCH_START, end=FETCH_END, auto_adjust=False, actions=True)
         if raw.empty:
             raise RuntimeError(f"Yahoo returned no rows for {symbol}")
-        bars = raw.rename(columns=str.lower).rename(columns={"dividends": "dividend", "stock splits": "split"})
-        bars = bars.reindex(columns=COLUMNS)
-        bars.index = pd.DatetimeIndex(bars.index.tz_localize(None).normalize(), name="date")
+        bars = tidy(raw)
         path = csv_path(symbol)
-        bars.round(6).to_csv(path, lineterminator="\n")
+        bars.to_csv(path, lineterminator="\n")
         files[path.name] = {
             "symbol": symbol,
             "rows": len(bars),

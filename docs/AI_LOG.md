@@ -61,4 +61,7 @@ limits, the list of dashboard pages and the honesty rules came from the human br
 8. In the second session, wrote [the protocol](CONTROLS_PROTOCOL.md) for the luck experiments, committed it, and only then ran them. The
    test result was already known. The strategy, settings and prices were not touched, and their hashes still match the freeze.
 
+9. After the documents were finished, the human asked for live data. The AI added the Live page. It reads new prices, never writes
+   them, and gives the same score as the sealed backtest for 24 December (71.27).
+
 One caveat about step 3: the 70/40 result had been seen before the thresholds were changed.

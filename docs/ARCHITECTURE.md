@@ -33,6 +33,7 @@ flowchart LR
 | `research.py` | Ablation, robustness, regimes, walk-forward, other stocks, gap and risk stress, the look-ahead check |
 | `controls.py` | Placebo, planted-edge and nine-stock experiments ([protocol](CONTROLS_PROTOCOL.md)) |
 | `counterfactual.py` | What would have changed a decision |
+| `live.py` | Run the frozen strategy on Yahoo's latest prices. Writes nothing |
 | `seal.py` | Freeze the strategy and guard the test period |
 | `report.py` | Write the report and ledgers from computed values |
 
@@ -75,6 +76,15 @@ restarts from current equity. Repeated trips can therefore add up to more than 1
 
 **Target.** Reaching the monthly target changes nothing. Stopping early would cut the few large wins that pay for the
 many small losses.
+
+## The live test
+
+- It uses the same scoring and engine code as the backtest. It refuses to run if the settings, code or data differ from the freeze.
+- The account starts in cash at the last sealed close, so its first order can only fill on a later price.
+- While a market is open, today's bar is unfinished. The page shows what the decision would be "if the day closed now" and
+  marks it as not final. Daily bars keep one decision a day: live prices do not make this an intraday system.
+- Prices come from Yahoo's free feed, which can be delayed, revised or unavailable. If it fails, the page says so and keeps the last
+  prices it had. Nothing is saved: the account is recalculated from Yahoo's history each time.
 
 ## Why there is no look-ahead
 

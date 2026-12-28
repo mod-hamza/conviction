@@ -77,6 +77,10 @@ The code never computed it before the freeze. But we knew roughly how AAPL had d
 They gave 9 trades in six years. We chose 60/50 by trade count, with returns hidden. We had already seen the 70/40 result,
 and we say so in the AI log.
 
+**Is the Live page real trading?**
+No. Prices are real, the account is simulated, and there is no broker. It is the cleanest test we have, because the strategy was
+frozen first. It needs years, not days, before its return means anything.
+
 **Why AAPL?**
 Clean, liquid data. It is also a winner chosen with hindsight, so we ran the same rules on eight other stocks. Counting
 AAPL, they beat matched exposure on three of nine.

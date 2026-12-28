@@ -6,5 +6,5 @@ plotly>=5.24,<7
 streamlit>=1.40,<2
 # Tests
 pytest>=8,<10
-# Only needed to re-download the data (python -m conviction fetch); the cached CSVs work offline
+# Only needed for the Live page and to re-download the data; everything else uses the cached CSVs
 yfinance>=0.2.54,<2
