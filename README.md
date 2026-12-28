@@ -19,7 +19,7 @@ strengths of edge our backtest could have noticed.
 
 **Open it now:** <https://conviction.itshamza.me>
 
-**Watch the demo (75 seconds):** [demo/conviction_demo_competition.mp4](demo/conviction_demo_competition.mp4), or press "Watch the demo" on the homepage
+**Watch the demo (75 seconds):** [demo/conviction_demo_competition.mp4](demo/conviction_demo_competition.mp4), or online at <https://conviction.itshamza.me/video>
 
 ## Set up
 

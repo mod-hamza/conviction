@@ -115,3 +115,8 @@ def test_every_expression_used_on_a_page_has_its_images():
     assert len(used) == 8
     for mood in used:
         assert (ROOT / "static" / "vic" / f"{mood}.webp").exists() and (ROOT / "static" / "vic" / f"{mood}-still.webp").exists()
+
+
+def test_video_page_plays_the_demo_and_leads_to_the_homepage():
+    page = AppTest.from_string("from app import overview\noverview.video()", default_timeout=60).run()
+    assert not page.exception and page.get("video") and page.button[0].label == "Try it yourself"

@@ -21,6 +21,7 @@ pages = [
     st.Page(proof.render, title="Proof", icon=":material/fact_check:", url_path="proof"),
     st.Page(journal.render, title="Trade Journal", icon=":material/receipt_long:", url_path="journal"),
     st.Page(report.render, title="Research Report", icon=":material/description:", url_path="report"),
+    st.Page(overview.video, title="Demo", icon=":material/play_circle:", url_path="video"),
 ]
 if os.environ.get("CONVICTION_LIVE") == "1":
     from app import live

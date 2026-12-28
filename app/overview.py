@@ -31,10 +31,22 @@ DEMO = data.ROOT / "demo" / "conviction_demo_competition.mp4"
 EXAMPLE = pd.Timestamp("2026-11-30")  # the decision shown in the demo video
 
 
+def _player() -> None:
+    st.video(str(DEMO))
+    st.caption("75 seconds, with an AI-generated voice. Captions are in the picture.")
+
+
 @st.dialog("Meet Vic", width="large")
 def _watch() -> None:
-    st.video(str(DEMO))  # read and sent only once this dialog is open
-    st.caption("75 seconds, with an AI-generated voice. Captions are in the picture.")
+    _player()  # read and sent only once this dialog is open
+
+
+def video() -> None:
+    """The demo at its own address, /video, so that it can be linked to."""
+    ui.header("Meet Vic", "The Conviction demo. Five factors, one honest score, simulated trades only.")
+    _player()
+    if st.button("Try it yourself", type="primary", icon=":material/arrow_forward:"):
+        st.switch_page(st.session_state.pages["overview"])
 
 
 def _replay(days: pd.DatetimeIndex) -> None:
