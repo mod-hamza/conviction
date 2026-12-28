@@ -81,3 +81,37 @@ def test_competition_mode_leaves_the_live_experiment_out(monkeypatch, switch, sh
     page = AppTest.from_file("../dashboard.py", default_timeout=60).run()
     assert not page.exception
     assert titles[0] == "Overview" and ("Live experiment" in titles) is shown
+
+
+def press(page: AppTest, label: str) -> AppTest:
+    return next(b for b in page.button if b.label == label).click().run()
+
+
+def test_homepage_introduces_vic_and_its_shortcuts_lead_somewhere():
+    page = AppTest.from_file("../dashboard.py", default_timeout=60).run()
+    assert not page.exception
+    assert any("Where did Vic go wrong?" in s.value for s in page.subheader)
+    replay = press(page, "Replay a decision")
+    assert not replay.exception and replay.title[0].value == "Decision Replay"
+    assert replay.session_state["replay_day"] == pd.Timestamp("2026-11-30")
+    assert not any("Over the next" in m.value for m in replay.markdown)  # the outcome is still hidden
+    proof = press(AppTest.from_file("../dashboard.py", default_timeout=60).run(), "Try to catch Vic cheating")
+    assert not proof.exception and proof.title[0].value == "Proof"
+
+
+def test_demo_video_is_sent_only_when_asked_for():
+    page = AppTest.from_file("../dashboard.py", default_timeout=60).run()
+    assert not page.get("video")
+    page = press(page, "Watch the demo")
+    assert not page.exception and page.get("video")
+
+
+def test_every_expression_used_on_a_page_has_its_images():
+    import re
+    from conviction.data import ROOT
+    used = set()
+    for file in (ROOT / "app").glob("*.py"):
+        used |= set(re.findall(r'"(curious|happy|thinking|cautious|embarrassed|suspicious|caught|sad)"', file.read_text(encoding="utf-8")))
+    assert len(used) == 8
+    for mood in used:
+        assert (ROOT / "static" / "vic" / f"{mood}.webp").exists() and (ROOT / "static" / "vic" / f"{mood}-still.webp").exists()

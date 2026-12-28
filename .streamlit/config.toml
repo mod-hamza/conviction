@@ -16,5 +16,9 @@ buttonRadius = "full"
 [browser]
 gatherUsageStats = false
 
+# Serves static/vic, the images of Vic.
+[server]
+enableStaticServing = true
+
 [client]
 toolbarMode = "minimal"

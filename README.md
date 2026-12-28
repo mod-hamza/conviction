@@ -19,7 +19,7 @@ strengths of edge our backtest could have noticed.
 
 **Open it now:** <https://conviction.itshamza.me>
 
-**Watch the demo (78 seconds):** [demo/conviction_demo.mp4](demo/conviction_demo.mp4)
+**Watch the demo (75 seconds):** [demo/conviction_demo_competition.mp4](demo/conviction_demo_competition.mp4), or press "Watch the demo" on the homepage
 
 ## Set up
 
@@ -83,7 +83,8 @@ app/, dashboard.py     the dashboard
 tests/                 automated tests
 data/                  cached prices and PROVENANCE.json
 results/               the freeze record, the sealed result, the experiments and their correction, the decision and trade ledgers
-demo/                  demo video and its voiceover script
+demo/                  demo video (`_competition` is the submitted cut) and its voiceover script
+static/vic/            Vic, rendered from the demo film's own model
 deploy/                Dockerfile and the script that tests and deploys each push
 docs/                  one-pager, report, retrospective, beginner's guide, architecture, experiment protocol, AI log, demo script,
                        finalist guide, checklist

@@ -1,39 +1,92 @@
 """Overview: how the strategy did, against what, and what it thinks now."""
 
+import pandas as pd
 import streamlit as st
 
 from app import ui
-from conviction import data, report
+from conviction import data, report, seal
 from conviction.controls import load_controls
 from conviction.decision import explain
 from conviction.metrics import drawdown, period_returns, summarize
 from conviction.research import with_cash_interest
+from conviction.retrospective import decompose, trades_inside
 
 
 def _finding(cfg, name: str, gain: dict[str, float], trades: int) -> str:
     """The result in words, worked out from the numbers on the page."""
     beaten = gain["Conviction"] > gain["Same average exposure"]
-    text = (f"It {'beat' if beaten else 'did not beat'} simply holding the same average amount of stock "
-            f"({gain['Same average exposure']:+.2%}).")
+    text = (f"Holding the same average amount of {cfg.symbol} made {gain['Same average exposure']:+.2%}, "
+            f"so Vic {'did better' if beaten else 'did worse'}.")
     controls = load_controls(cfg)
     if controls:
         luck = controls["luck"][name.lower().removeprefix("sealed ")]
-        as_good = sum(p >= luck["real"] for p in luck["placebos"]) / len(luck["placebos"])
-        text += f" {as_good:.0%} of {len(luck['placebos']):,} randomly timed versions did at least as well."
+        as_good = sum(p >= luck["real"] for p in luck["placebos"])
+        text += f" {as_good:,} of {len(luck['placebos']):,} randomly timed versions did at least as well."
         if luck["p"] >= 0.05:
-            text += f" With {trades} closed trades, that neither shows an edge nor rules one out."
+            text += f" With {trades} closed trades, that is no reliable evidence of an edge, and no proof that there is none."
     return text
+
+
+DEMO = data.ROOT / "demo" / "conviction_demo_competition.mp4"
+EXAMPLE = pd.Timestamp("2026-11-30")  # the decision shown in the demo video
+
+
+@st.dialog("Meet Vic", width="large")
+def _watch() -> None:
+    st.video(str(DEMO))  # read and sent only once this dialog is open
+    st.caption("75 seconds, with an AI-generated voice. Captions are in the picture.")
+
+
+def _replay(days: pd.DatetimeIndex) -> None:
+    if EXAMPLE in days:
+        st.session_state.replay_day = EXAMPLE
+    st.switch_page(st.session_state.pages["replay"])
+
+
+def _intro(cfg, days: pd.DatetimeIndex) -> None:
+    words, vic = st.columns([1.9, 1], gap="large", vertical_alignment="center")
+    with words:
+        st.html('<div class="intro"><p class="brand">Meet Vic. He is our trading system.</p><h1>Can Vic beat the market?</h1>'
+                "<p>Five factors. Ten years of Apple prices. One system that shows you every decision, and where it went wrong.</p></div>")
+        with st.container(horizontal=True):
+            if st.button("Replay a decision", type="primary", icon=":material/history:"):
+                _replay(days)
+            if st.button("Try to catch Vic cheating", icon=":material/search:"):
+                st.switch_page(st.session_state.pages["proof"])
+            if DEMO.exists() and st.button("Watch the demo", icon=":material/play_circle:"):
+                _watch()
+    with vic, st.container(key="vic_hero"):
+        st.html(ui.vic_image("curious"))
+
+
+def _went_wrong(cfg, result) -> None:
+    """Three findings from the retrospective, computed from the same ledger."""
+    span = cfg.periods["test"]
+    found = decompose(result, data.load(cfg.symbol), span)
+    trades = trades_inside(result, span)["inside"]
+    st.subheader("Where did Vic go wrong?", anchor=False)
+    st.caption("Retrospective: worked out after the test result was known. Nothing was changed because of it.")
+    st.html(f'''<div class="findings"><div><b>{found["cash"]:.0%}</b>of the account sat in cash, on average.</div>
+<div><b>{found["missed"]:+.1%}</b>is what Apple gained while Vic was out. While he held it, it gained {found["held"]:+.1%}.</div>
+<div><b>1 trade</b>decides the sign. Without his best one, a profit of ${trades.sum():,.0f} becomes a loss of
+${trades.max() - trades.sum():,.0f}.</div></div>''')
+    if st.button("See what we learned", icon=":material/description:"):
+        st.session_state.report_tab = "Retrospective"
+        st.switch_page(st.session_state.pages["report"])
 
 
 def render() -> None:
     cfg = ui.settings()
     result = ui.visible_result(cfg)
+    _intro(cfg, result.daily.index)
+    with st.container(key="result_head"):
+        st.subheader("The result", anchor=False)
     name, span = ui.period_picker(cfg, "overview_period")
     m = summarize(result, *span)
     curves = ui.curves(cfg, cfg.fingerprint, *span)
     gain = {k: c.iloc[-1] / c.iloc[0] - 1 for k, c in curves.items()}
     ui.hero(f"{name}, {span[0]:%B %Y} to {span[1]:%B %Y}, {cfg.symbol}", f"{m['total_return']:+.2%}",
-            _finding(cfg, name, gain, m["trades"]))
+            _finding(cfg, name, gain, m["trades"]), "embarrassed" if gain["Conviction"] <= gain["Same average exposure"] else "happy")
     interest = with_cash_interest(result, data.load(data.TBILL, until=span[1])["close"], span)
 
     include_hold = st.toggle("Include buy and hold", help="It is fully invested, so it dwarfs the other lines.")
@@ -56,10 +109,13 @@ def render() -> None:
     st.caption(f"Idle cash earns nothing in our simulation. Had it earned the Treasury bill rate, the return would have been "
                f"{interest:+.2%}, against {gain['Treasury bills']:+.2%} for holding only bills.")
 
+    if seal.is_official(cfg) and name == "Sealed test":
+        _went_wrong(cfg, result)
+
     today = result.daily.iloc[-1]
     left, right = st.columns([1, 1.35], gap="large")
     with left:
-        st.subheader("What it thinks now", anchor=False)
+        st.subheader("What Vic thinks now", anchor=False)
         ui.verdict(today, cfg)
         st.html(f'<p class="reason">{explain(today, cfg)} <span style="color:{ui.MUTED}">As of {today.name:%d %B %Y}.</span></p>')
     with right:

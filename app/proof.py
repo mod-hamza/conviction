@@ -52,6 +52,9 @@ def _catch_it_cheating(cfg) -> None:
     with right:
         ui.tiles([("Decisions checked", f"{sessions:,}", f"up to {day:%d %b %Y}"),
                   ("Changed", f"{len(caught)}", "must be 0")])
+        ui.vic_says("caught" if len(caught) else "suspicious" if LEAKS[name] else "happy",
+                    "Fine. I looked." if len(caught) else "You will not find anything." if LEAKS[name] else
+                    "Nothing to hide. Plant a bug and see what happens.")
         if len(caught):
             st.error(f"**Caught.** The decision on {caught[0]:%d %B %Y} changed when only later prices changed.",
                      icon=":material/gpp_bad:")

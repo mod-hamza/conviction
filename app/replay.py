@@ -9,7 +9,7 @@ import streamlit as st
 from app import ui
 from conviction.config import FACTOR_NAMES
 from conviction.counterfactual import describe_flips
-from conviction.decision import ENTER, explain
+from conviction.decision import BUY, ENTER, SELL, explain
 from conviction.factors import FACTORS
 from conviction.scoring import contributions
 
@@ -131,7 +131,10 @@ def _reveal(day: pd.Timestamp, today: pd.Series, result) -> None:
                  f"{t['r_multiple']:+.2f} times the planned risk.")
     elif today["order"] == ENTER or today["shares"] > 0:
         text += " The position was still open at the end of the data."
-    st.markdown(text)
+    good = t["net_pnl"] > 0 if len(trade) else None if today["order"] == ENTER or today["shares"] > 0 else move <= 0
+    left, right = st.columns([1, 6], vertical_alignment="center")
+    left.html(ui.vic_image({True: "happy", False: "sad", None: "thinking"}[good], 120))
+    right.markdown(text)
 
 
 def render() -> None:
@@ -154,6 +157,9 @@ def render() -> None:
         ui.show(fig, "known")
         st.caption(f"{HISTORY} sessions up to {day:%A, %d %B %Y}. Close ${today['close']:,.2f}.")
     with right:
+        # Only today's decision sets this expression, so it gives nothing away about the future.
+        mood = {BUY: "happy", SELL: "cautious"}.get(today["signal"], "thinking")
+        st.html(ui.vic_image(mood, 150))
         ui.verdict(today, cfg)
         st.html(f'<p class="reason">{escape(explain(today, cfg))}</p>')
 

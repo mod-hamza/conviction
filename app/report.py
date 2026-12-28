@@ -68,7 +68,7 @@ def render() -> None:
     cfg = ui.settings()
     ui.header("Research Report", "How the system works, what the evidence says and where it falls short.")
     summary, factors, evidence, full, why, source = st.tabs(
-        ["Design and limits", "Factors", "Evidence", "Full backtest report", "Retrospective", "Data"])
+        ["Design and limits", "Factors", "Evidence", "Full backtest report", "Retrospective", "Data"], default=st.session_state.get("report_tab"))
     with summary:
         _document("ONE_PAGER.md")
     with factors:

@@ -1,6 +1,6 @@
 # Finalist guide (15-minute call)
 
-New to this? Read [TEACH_ME.md](TEACH_ME.md) first. Practise the exercises once before the call.
+Start with [TEACH_ME.md](TEACH_ME.md). Practise the exercises once before the call.
 
 ## Two rules for the call
 
@@ -126,12 +126,12 @@ Each answers a different question: direction, recent push, participation, calm, 
 correlation between any two is 0.28.
 
 **2. Where do the weights come from?**
-Judgement, before testing. AI proposed them: Codex drafted the design. Nothing was optimised. Equal weights gave almost the same result, +23.67% against +22.69%
+Judgement, before testing. AI proposed them in the first design. Nothing was optimised. Equal weights gave almost the same result, +23.67% against +22.69%
 over development and validation, so the exact weights are not what matters.
 
 **3. What is Rejection Pressure, and is it new?**
 Average lower wick minus upper wick, weighted by volume and recency. Candlestick traders have long looked at single wicks. Our version turns them into a
-20-day measure. The theme came from Codex's design draft, and Claude Code rebuilt the formula after finding that the first version measured one thing three times. I do not claim that nobody has ever tried it. It is not a copy of Chaikin Money Flow: their rank correlation is 0.28.
+20-day measure. The theme came from AI brainstorming, and the formula was rebuilt after a review showed that the first version measured one thing three times. I do not claim that nobody has ever tried it. It is not a copy of Chaikin Money Flow: their rank correlation is 0.28.
 
 **4. Why buy at 60 and sell at 50?**
 The original 70/40 gave 9 trades in six years. We compared pairs by number of trades with returns hidden. But we had already seen the 70/40 return, so it is not a perfectly
@@ -163,7 +163,7 @@ On two years of one stock, almost none: even a huge planted edge was missed abou
 
 **11. Those numbers used to be higher. Why?**
 Our first count gave 100%, 66% and 30%. The planted edges had to pass a lower bar than the placebo test uses, because the noise was drawn separately for each stock while the real
-stocks move together. A later review by Claude Code found it. We kept the original file and published the correction.
+stocks move together. A later AI review found it. We kept the original file and published the correction.
 
 **12. Nine stocks: is that nine independent tests?**
 No. All are large US survivors that move together, and Apple is one of them. It is more information than one stock, and much less than nine.
@@ -206,9 +206,9 @@ the drawdown reached 17.3% although the breaker is set at 10%.
 ## AI and the process
 
 **22. How much of this did AI do?**
-Nearly all of the design draft and the code. Codex proposed the project, factors, weights and starting risk rules. Claude Code wrote the code, tests, documents and dashboard, and ran the
-backtests. I brought the brief, chose to go with that design, asked for the audits, the live experiment, the public copy and the video, and made the voiceover with an AI voice. I am a
-beginner in trading, so I have been studying the system to be able to explain it.
+Most of the technical work. I used AI for brainstorming and independent technical review, with Claude Code as my main development assistant. AI proposed the first design, and Claude
+Code wrote the code, tests and documents and ran the backtests. I directed the product experience and the creative side of the demo, asked for the interactive simulation, and asked for the
+audits that found several of the errors. I did not find those errors myself. I have studied the system so that I can explain it and change it.
 
 **23. What did AI get wrong?**
 Three examples. Rounding stopped the breaker from tripping at exactly 10%. The look-ahead check could miss one kind of bug half of the time. And the power figures were too high.

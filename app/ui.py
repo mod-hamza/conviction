@@ -30,7 +30,7 @@ h3 {padding-top: 2.6rem !important;}
 .lead {color: #a99bb3; font-size: 1.05rem; max-width: 70ch; margin: 0 0 .6rem;}
 .hero {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: .5rem 3.5rem; align-items: end;}
 .hero .when {color: #a99bb3; font-size: 1rem; font-weight: 400; letter-spacing: 0; padding: 0; margin: 0;}
-.hero .number {font-size: clamp(5rem, 13vw, 10.5rem); font-weight: 200; line-height: 1; letter-spacing: -0.05em; margin-left: -.05em;}
+.hero .number {font-size: clamp(5rem, 10vw, 9rem); font-weight: 200; line-height: 1; letter-spacing: -0.05em; margin-left: -.05em;}
 .hero .finding {font-size: 1.45rem; font-weight: 300; line-height: 1.4; margin: 0 0 1rem;}
 .tiles {display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1.5rem 1.75rem; padding: .8rem 0;}
 .tile {border-top: 1px solid #3a2a45; padding-top: .8rem;}
@@ -57,7 +57,24 @@ h3 {padding-top: 2.6rem !important;}
 .status b {color: #f5eff8; font-weight: 500;}
 [data-testid="stMarkdownContainer"] table {display: block; overflow-x: auto; max-width: 100%;}
 .dot {display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .5rem;}
+.vic {display: block; width: 100%; height: auto; aspect-ratio: 1;}
+.vic-row {display: flex; align-items: center; gap: 1.1rem;}
+.vic-row picture {flex: 0 0 auto;}
+.vic-row p {margin: 0; font-size: 1.05rem; line-height: 1.5; max-width: 62ch;}
+.intro .brand {color: #4a9ff5; font-weight: 500; margin: 0 0 .5rem;}
+.intro h1 {font-size: clamp(2.6rem, 4.9vw, 4.6rem); font-weight: 300; line-height: 1.05; letter-spacing: -0.04em; padding: 0; margin: 0 0 .8rem;}
+.intro p {color: #cfc3d8; font-size: 1.2rem; line-height: 1.5; margin: 0; max-width: 46ch;}
+.st-key-vic_hero .vic {max-width: 270px; margin: -1.5rem auto;}
+.st-key-result_head h3 {padding-top: .6rem !important;}
+.findings {display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem 2.5rem;}
+.findings div {border-top: 1px solid #3a2a45; padding-top: .8rem; line-height: 1.5; color: #cfc3d8;}
+.findings b {display: block; font-size: 1.9rem; font-weight: 300; color: #f5eff8; letter-spacing: -0.02em;}
 @media (max-width: 640px) {
+  .st-key-vic_hero .vic {max-width: 170px; margin: -1rem auto;}
+  .hero .vic-row {flex-direction: column; align-items: flex-start;}
+  .hero .finding {font-size: 1.2rem;}
+  .vic-row picture .vic {max-width: 100px;}
+  .vic-row {gap: .7rem;}
   .block-container {padding: 4.5rem 1.1rem 3rem;}
   .balance .row {grid-template-columns: minmax(0, 1fr) 3.4rem; gap: .5rem 1rem;}
   .balance .track {grid-row: 2; grid-column: 1 / -1; margin: .5rem 0;}
@@ -143,9 +160,20 @@ def tiles(items: list[tuple[str, str, str]]) -> None:
     st.html(f'<div class="tiles">{cells}</div>')
 
 
-def hero(when: str, number: str, finding: str) -> None:
-    st.html(f'<div class="hero"><div><h1 class="when">{escape(when)}</h1><div class="number">{escape(number)}</div></div>'
-            f'<p class="finding">{escape(finding)}</p></div>')
+def hero(when: str, number: str, finding: str, mood: str) -> None:
+    st.html(f'<div class="hero"><div><p class="when">{escape(when)}</p><div class="number">{escape(number)}</div></div>'
+            f'<div class="vic-row">{vic_image(mood, 130)}<p class="finding">{escape(finding)}</p></div></div>')
+
+
+def vic_image(mood: str, size: int | None = None) -> str:
+    """Vic, rendered from the demo film's own model. Still for anyone who asks for reduced motion."""
+    width = f' style="width:{size}px"' if size else ""
+    return (f'<picture><source media="(prefers-reduced-motion: reduce)" srcset="app/static/vic/{mood}-still.webp">'
+            f'<img class="vic"{width} src="app/static/vic/{mood}.webp" width="420" height="420" alt="Vic looks {mood}"></picture>')
+
+
+def vic_says(mood: str, text: str, size: int = 120) -> None:
+    st.html(f'<div class="vic-row">{vic_image(mood, size)}<p>{escape(text)}</p></div>')
 
 
 def verdict(day: pd.Series, cfg: Config) -> None:

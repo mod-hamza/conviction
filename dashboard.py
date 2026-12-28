@@ -25,6 +25,7 @@ pages = [
 if os.environ.get("CONVICTION_LIVE") == "1":
     from app import live
     pages.append(st.Page(live.render, title="Live experiment", icon=":material/sensors:", url_path="live"))
+st.session_state.pages = {p.url_path or "overview": p for p in pages}  # for links between pages
 page = st.navigation(pages, position="top")
 st.logo("app/logo.svg", size="large")
 ui.status(only_if_changed=True)
