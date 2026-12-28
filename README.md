@@ -18,6 +18,8 @@ strengths of edge our backtest could have noticed.
 started in cash at the 24 December 2026 close. It refreshes every 30 seconds. While New York is closed, choose ETH-USD to see it
 move. The live account is too new to say anything about performance.
 
+**Open it now:** <https://conviction.169-58-66-146.sslip.io>
+
 ## Set up
 
 You need Python 3.12. The market data is included, so everything except the Live page works offline after installation.
@@ -68,7 +70,13 @@ tests/                 automated tests
 data/                  cached prices and PROVENANCE.json
 results/               the freeze record, the sealed result, the luck experiments, the decision and trade ledgers
 demo/                  draft demo video
+deploy/                Dockerfile and the script that tests and deploys each push
 docs/                  report, one-pager, architecture, experiment protocol, AI log, demo script, interview guide, checklist
 ```
+
+## Deployment
+
+The server checks this repository every two minutes. A new commit on `main` is built into an image, and the build runs all the tests
+and reproduces the sealed result. If anything fails, the old version stays online. See [deploy/cd.sh](deploy/cd.sh).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit together.

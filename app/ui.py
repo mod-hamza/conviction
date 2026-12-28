@@ -73,7 +73,8 @@ def apply_style() -> None:
 
 # ---------- data ----------
 
-@st.cache_data(show_spinner="Running the backtest")
+# Capped, because visitors to a public copy can create endless settings in the Factor Lab.
+@st.cache_data(max_entries=50, show_spinner="Running the backtest")
 def _visible(_cfg: Config, fingerprint: str, until: pd.Timestamp) -> Result:
     return run(data.load(_cfg.symbol, until=until), _cfg)
 

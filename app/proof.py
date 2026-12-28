@@ -13,7 +13,7 @@ from conviction.research import LEAKS, decisions_that_saw_the_future, run_with_l
 PERIODS = {"Sealed test": "test", "Validation": "validation", "Development": "development", "Full run": "full run"}
 
 
-@st.cache_data(show_spinner="Replacing the future and running everything again")
+@st.cache_data(max_entries=50, show_spinner="Replacing the future and running everything again")
 def _check(_cfg, fingerprint: str, leak: str | None, day: pd.Timestamp) -> tuple[pd.DatetimeIndex, dict, int]:
     end = _cfg.periods["validation"][1]
     bars = data.load(_cfg.symbol, until=end)

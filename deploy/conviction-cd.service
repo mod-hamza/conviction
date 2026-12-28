@@ -1,0 +1,11 @@
+# One deployment check, triggered by conviction-cd.timer. Logs: journalctl -u conviction-cd -n 100
+[Unit]
+Description=Conviction: test and deploy origin/main if it moved
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/conviction
+ExecStart=/usr/bin/env bash /opt/conviction/deploy/cd.sh
+TimeoutStartSec=1800

@@ -1,0 +1,6 @@
+.git
+.venv
+.claude
+demo
+**/__pycache__
+.pytest_cache
