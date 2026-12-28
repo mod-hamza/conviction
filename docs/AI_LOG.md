@@ -63,5 +63,7 @@ limits, the list of dashboard pages and the honesty rules came from the human br
 
 9. After the documents were finished, the human asked for live data. The AI added the Live page. It reads new prices, never writes
    them, and gives the same score as the sealed backtest for 24 December (71.27).
+10. The human asked for a public copy that updates on every push. The AI wrote the container and deployment script, and
+   replaced the human's email address in the commit history with GitHub's private one. File contents and dates did not change.
 
 One caveat about step 3: the 70/40 result had been seen before the thresholds were changed.
