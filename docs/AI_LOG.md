@@ -65,5 +65,8 @@ limits, the list of dashboard pages and the honesty rules came from the human br
    them, and gives the same score as the sealed backtest for 24 December (71.27).
 10. The human asked for a public copy that updates on every push. The AI wrote the container and deployment script, and
    replaced the human's email address in the commit history with GitHub's private one. File contents and dates did not change.
+11. The human wanted a more fun demo with a small character, and supplied an animation project as a guide to the method. The AI wrote the
+   script, drew the film in code (Three.js) and made its music and sound effects. The human made the voiceover with an ElevenLabs AI voice. The
+   dashboard screens in the film are captures of the real dashboard.
 
 One caveat about step 3: the 70/40 result had been seen before the thresholds were changed.

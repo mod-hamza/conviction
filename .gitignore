@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 .claude/
 .ruff_cache/
+# Working files for the demo video (large; only the finished video is published)
+demo/film/

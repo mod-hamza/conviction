@@ -18,7 +18,9 @@ strengths of edge our backtest could have noticed.
 started in cash at the 24 December 2026 close. It refreshes every 30 seconds. While New York is closed, choose ETH-USD to see it
 move. The live account is too new to say anything about performance.
 
-**Open it now:** <https://conviction.169-58-66-146.sslip.io>
+**Open it now:** <https://conviction.itshamza.me>
+
+**Watch the demo (78 seconds):** [demo/conviction_demo.mp4](demo/conviction_demo.mp4)
 
 ## Set up
 
@@ -69,7 +71,7 @@ app/, dashboard.py     the dashboard
 tests/                 automated tests
 data/                  cached prices and PROVENANCE.json
 results/               the freeze record, the sealed result, the luck experiments, the decision and trade ledgers
-demo/                  draft demo video
+demo/                  demo video and its voiceover script
 deploy/                Dockerfile and the script that tests and deploys each push
 docs/                  report, one-pager, architecture, experiment protocol, AI log, demo script, interview guide, checklist
 ```
